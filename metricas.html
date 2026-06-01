@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scrum Portfolio - Métricas y Matriz de Tiempos</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Forzar apariencia oscura en desplegables nativos */
+        select option {
+            background-color: #030712 !important;
+            color: #f3f4f6 !important;
+        }
+        /* Animación suave para los despliegues tipo pivote acordeón */
+        .collapse-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .expanded .collapse-content {
+            max-height: 1200px; 
+        }
+        .rotate-icon {
+            transition: transform 0.2s ease;
+        }
+        .expanded .rotate-icon {
+            transform: rotate(90deg);
+        }
+        /* Estilo oculto para colapsar filas de la matriz por día */
+        .day-hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 font-sans antialiased">
+
+    <nav class="bg-gray-900 border-b border-gray-800 sticky top-0 z-50 p-4 shadow-xl">
+        <div class="container mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 p-2 rounded-lg text-white shadow-lg shadow-indigo-500/30">
+                    <i class="fas fa-chart-bar text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-wide">Métricas y Rendimiento</h1>
+                    <p class="text-xs text-gray-400">Análisis Matricial Avanzado de Carga de Trabajo</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2">
+                <a href="index.html" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 transition">
+                    <i class="fas fa-th-large mr-1.5"></i>Vista Proyectos
+                </a>
+                <a href="gestion.html" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 transition">
+                    <i class="fas fa-sliders-h mr-1.5"></i>Gestión / Excel
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-6 max-w-7xl space-y-6">
+
+        <div class="bg-gray-900 p-5 rounded-2xl border border-gray-800 shadow-lg space-y-4">
+            <div>
+                <h2 class="text-xl font-extrabold tracking-tight">Filtros de Análisis Operativo</h2>
+                <p class="text-xs text-gray-400 mt-0.5">Filtros dinámicos cruzados por Ciclo, Usuarios y Modos de Fecha.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="flex items-center space-x-2 bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 relative">
+                    <i class="fas fa-filter text-indigo-400 text-xs"></i>
+                    <span class="text-xs text-gray-400 font-medium select-none">Sprint:</span>
+                    <select id="metrics-sprint-filter" onchange="handleSprintFilterChange()" class="bg-transparent text-white text-xs font-bold focus:outline-none cursor-pointer w-full p-1 pr-6 appearance-none border-0">
+                    </select>
+                    <i class="fas fa-chevron-down text-[10px] text-gray-500 absolute right-3 pointer-events-none"></i>
+                </div>
+
+                <div class="flex items-center space-x-2 bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 relative">
+                    <i class="fas fa-user text-amber-400 text-xs"></i>
+                    <span class="text-xs text-gray-400 font-medium select-none">Usuario:</span>
+                    <select id="metrics-user-filter" onchange="calculateAndRenderMetrics()" class="bg-transparent text-white text-xs font-bold focus:outline-none cursor-pointer w-full p-1 pr-6 appearance-none border-0">
+                        <option value="todos">Todos los usuarios</option>
+                    </select>
+                    <i class="fas fa-chevron-down text-[10px] text-gray-500 absolute right-3 pointer-events-none"></i>
+                </div>
+
+                <div class="flex items-center space-x-2 bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 relative">
+                    <i class="fas fa-calendar-alt text-emerald-400 text-xs"></i>
+                    <span class="text-xs text-gray-400 font-medium select-none">Modo:</span>
+                    <select id="date-mode-filter" onchange="handleDateModeChange()" class="bg-transparent text-white text-xs font-bold focus:outline-none cursor-pointer w-full p-1 pr-6 appearance-none border-0">
+                        <option value="todas">Todas las fechas</option>
+                        <option value="unico">Solo un día</option>
+                        <option value="rango">Entre fechas (Rango)</option>
+                    </select>
+                    <i class="fas fa-chevron-down text-[10px] text-gray-500 absolute right-3 pointer-events-none"></i>
+                </div>
+
+                <div id="date-inputs-container" class="flex items-center bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 text-xs text-gray-400">
+                    <span class="italic text-[11px] text-gray-500">Rango completo del Sprint</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="border-b border-gray-800 flex space-x-4">
+            <button onclick="switchTab('visual')" id="tab-btn-visual" class="pb-3 text-sm font-bold border-b-2 border-indigo-500 text-white transition px-2 cursor-pointer">
+                <i class="fas fa-chart-pie mr-2 text-indigo-400"></i>Distribución y Totales
+            </button>
+            <button onclick="switchTab('allocation')" id="tab-btn-allocation" class="pb-3 text-sm font-bold border-b-2 border-transparent text-gray-400 hover:text-gray-200 transition px-2 cursor-pointer">
+                <i class="fas fa-table mr-2 text-emerald-400"></i>Horas vs Asignación
+            </button>
+        </div>
+
+        <div id="tab-content-visual" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-6 bg-gray-900 border border-gray-800 rounded-2xl shadow-xl overflow-hidden">
+                    <div class="p-4 border-b border-gray-800 bg-gray-900/50">
+                        <h3 class="text-xs font-bold text-gray-200"><i class="fas fa-folder mr-1.5 text-indigo-400"></i>Horas por Proyecto (Asignado)</h3>
+                    </div>
+                    <div id="projects-accordion-container" class="divide-y divide-gray-800/40 text-xs">
+                        </div>
+                </div>
+
+                <div class="lg:col-span-6 bg-gray-900 border border-gray-800 rounded-2xl shadow-xl overflow-hidden">
+                    <div class="p-4 border-b border-gray-800 bg-gray-900/50">
+                        <h3 class="text-xs font-bold text-gray-200"><i class="fas fa-user-code mr-1.5 text-emerald-400"></i>Incurridos por Desarrollador</h3>
+                    </div>
+                    <div id="developers-accordion-container" class="divide-y divide-gray-800/40 text-xs">
+                        </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-content-allocation" class="hidden">
+            <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-xl space-y-4">
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-white"><i class="fas fa-th mr-2 text-emerald-400"></i>Matriz de Control Cruzada: Proyectos del Excel y Horas por Día</h3>
+                        <p class="text-xs text-gray-400 mt-0.5">Haz clic sobre las filas de las fechas (📅) para contraer o expandir los módulos.</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="expandAllMatrixDays()" class="text-[11px] bg-gray-950 text-emerald-400 border border-emerald-900/50 hover:bg-emerald-950/50 px-2.5 py-1.5 rounded-lg transition font-bold cursor-pointer">
+                            <i class="fas fa-expand-alt mr-1"></i> Expandir Todo
+                        </button>
+                        <button onclick="collapseAllMatrixDays()" class="text-[11px] bg-gray-950 text-gray-400 border border-gray-800 hover:bg-gray-900 px-2.5 py-1.5 rounded-lg transition font-bold cursor-pointer">
+                            <i class="fas fa-compress-alt mr-1"></i> Contraer Todo
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto border border-gray-800 rounded-xl">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead id="matrix-thead">
+                            </thead>
+                        <tbody id="matrix-tbody">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let activeTab = "visual";
+        let currentSprint = "Sprint 60";
+        let SPRINTS_LIST = [];
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadInitialConfig();
+            initSprintDropdown();
+            buildUserFilter();
+            calculateAndRenderMetrics();
+        });
+
+        function loadInitialConfig() {
+            let saved = localStorage.getItem('scrum_sprints');
+            if (saved) {
+                SPRINTS_LIST = JSON.parse(saved);
+            } else {
+                SPRINTS_LIST = [
+                    { name: "Sprint 25", start: "2025-01-07", end: "2025-01-18" },
+                    { name: "Sprint 26", start: "2025-01-19", end: "2025-01-30" },
+                    { name: "Sprint 60", start: "2026-05-11", end: "2026-05-24" },
+                    { name: "Sprint 61", start: "2026-05-25", end: "2026-06-05" }
+                ];
+            }
+        }
+
+        function initSprintDropdown() {
+            const sprintSel = document.getElementById('metrics-sprint-filter');
+            sprintSel.innerHTML = "";
+            let ordered = [...SPRINTS_LIST].sort((a,b) => new Date(b.start) - new Date(a.start));
+            ordered.forEach(s => {
+                sprintSel.innerHTML += `<option value="${s.name}" ${s.name === currentSprint ? 'selected':''}>${s.name}</option>`;
+            });
+        }
+
+        function buildUserFilter() {
+            let history = JSON.parse(localStorage.getItem('scrum_history')) || [];
+            let users = new Set();
+            history.forEach(item => { if(item.user) users.add(item.user.trim()); });
+            
+            const userSel = document.getElementById('metrics-user-filter');
+            userSel.innerHTML = '<option value="todos">Todos los usuarios</option>';
+            Array.from(users).sort().forEach(u => {
+                userSel.innerHTML += `<option value="${u}">${u}</option>`;
+            });
+        }
+
+        function handleSprintFilterChange() {
+            currentSprint = document.getElementById('metrics-sprint-filter').value;
+            document.getElementById('date-mode-filter').value = "todas";
+            handleDateModeChange();
+        }
+
+        function handleDateModeChange() {
+            const mode = document.getElementById('date-mode-filter').value;
+            const container = document.getElementById('date-inputs-container');
+            let activeSprintObj = SPRINTS_LIST.find(s => s.name === currentSprint) || {start:'', end:''};
+
+            if (mode === 'todas') {
+                container.innerHTML = `<span class="italic text-[11px] text-gray-500">Rango completo del Sprint</span>`;
+            } else if (mode === 'unico') {
+                container.innerHTML = `
+                    <div class="flex items-center space-x-1 w-full">
+                        <span class="text-[10px] text-gray-500 font-bold">Día:</span>
+                        <input type="date" id="single-date-input" min="${activeSprintObj.start}" max="${activeSprintObj.end}" onchange="calculateAndRenderMetrics()" class="bg-gray-900 border border-gray-700 text-white p-1 text-[11px] rounded focus:outline-none w-full">
+                    </div>`;
+            } else if (mode === 'rango') {
+                container.innerHTML = `
+                    <div class="flex items-center space-x-1.5 w-full">
+                        <input type="date" id="range-start-input" min="${activeSprintObj.start}" max="${activeSprintObj.end}" value="${activeSprintObj.start}" onchange="calculateAndRenderMetrics()" class="bg-gray-900 border border-gray-700 text-white p-0.5 text-[10px] rounded focus:outline-none w-[48%]">
+                        <span class="text-gray-600 text-[10px]">al</span>
+                        <input type="date" id="range-end-input" min="${activeSprintObj.start}" max="${activeSprintObj.end}" value="${activeSprintObj.end}" onchange="calculateAndRenderMetrics()" class="bg-gray-900 border border-gray-700 text-white p-0.5 text-[10px] rounded focus:outline-none w-[48%]">
+                    </div>`;
+            }
+            calculateAndRenderMetrics();
+        }
+
+        function switchTab(tabId) {
+            activeTab = tabId;
+            const btnVisual = document.getElementById('tab-btn-visual');
+            const btnAlloc = document.getElementById('tab-btn-allocation');
+            const contentVisual = document.getElementById('tab-content-visual');
+            const contentAlloc = document.getElementById('tab-content-allocation');
+
+            if(tabId === 'visual') {
+                btnVisual.className = "pb-3 text-sm font-bold border-b-2 border-indigo-500 text-white transition px-2 cursor-pointer";
+                btnAlloc.className = "pb-3 text-sm font-bold border-b-2 border-transparent text-gray-400 hover:text-gray-200 transition px-2 cursor-pointer";
+                contentVisual.classList.remove('hidden');
+                contentAlloc.classList.add('hidden');
+            } else {
+                btnAlloc.className = "pb-3 text-sm font-bold border-b-2 border-emerald-500 text-white transition px-2 cursor-pointer";
+                btnVisual.className = "pb-3 text-sm font-bold border-b-2 border-transparent text-gray-400 hover:text-gray-200 transition px-2 cursor-pointer";
+                contentAlloc.classList.remove('hidden');
+                contentVisual.classList.add('hidden');
+            }
+            calculateAndRenderMetrics();
+        }
+
+        function formatNum(n) {
+            return (Math.round(n * 100) / 100).toFixed(2).toString().replace('.', ',');
+        }
+
+        function obtenerProyectoCondicionado(excelProject) {
+            if (!excelProject) return "SIN ASIGNAR";
+            const clean = excelProject.toLowerCase().trim();
+            
+            if (clean.includes("administracion") || clean.includes("admin")) return "ADMINISTRACIÓN";
+            if (clean.includes("wassabi") || clean.includes("wasabi")) return "WASSABI";
+            if (clean.includes("kare")) return "KARE";
+            if (clean.includes("a365")) return "A365";
+            if (clean.includes("elitemed") || clean.includes("elitetelemed")) return "ELITETELEMED";
+            if (clean.includes("has contigo") || clean.includes("contigo")) return "HAS CONTIGO";
+            if (clean.includes("egd")) return "EGD";
+            if (clean.includes("arl")) return "ARL";
+            if (clean.includes("satori")) return "SATORI";
+            if (clean.includes("gestion quirurgica")) return "GESTION QUIRURGICA";
+            if (clean.includes("cuida")) return "CUIDA+";
+            if (clean.includes("error")) return "ERROR";
+            
+            return excelProject.toUpperCase().trim();
+        }
+
+        function calculateAndRenderMetrics() {
+            let history = JSON.parse(localStorage.getItem('scrum_history')) || [];
+            const selectedUser = document.getElementById('metrics-user-filter').value;
+            const dateMode = document.getElementById('date-mode-filter').value;
+
+            let filtered = history.filter(item => {
+                if (item.sprintName !== currentSprint) return false;
+                if (selectedUser !== 'todos' && item.user !== selectedUser) return false;
+
+                if (dateMode === 'unico') {
+                    const singleDate = document.getElementById('single-date-input')?.value;
+                    if (singleDate && item.date !== singleDate) return false;
+                } else if (dateMode === 'rango') {
+                    const startD = document.getElementById('range-start-input')?.value;
+                    const endD = document.getElementById('range-end-input')?.value;
+                    if (startD && item.date < startD) return false;
+                    if (endD && item.date > endD) return false;
+                }
+                return true;
+            });
+
+            let activeUsersList = new Set();
+            filtered.forEach(item => { if(item.user) activeUsersList.add(item.user.trim()); });
+            let sortedActiveUsers = Array.from(activeUsersList).sort();
+
+            let projectMap = {};  
+            let developerMap = {};
+            let matrixStructure = {}; 
+            let userTotalsMatrix = {}; 
+            sortedActiveUsers.forEach(u => userTotalsMatrix[u] = 0);
+            let globalMatrixSum = 0;
+
+            filtered.forEach(item => {
+                const projMatrizExcel = item.detectedProject || item.excelProject || item.project || item.Project || "SIN ASIGNAR";
+                const projCondicionado = obtenerProyectoCondicionado(projMatrizExcel);
+                
+                const user = String(item.user || "Desconocido").trim();
+                const h = parseFloat(item.hours) || 0;
+                const d = item.date || "Sin Fecha";
+
+                if (h > 0) {
+                    if(!projectMap[projCondicionado]) projectMap[projCondicionado] = { hours: 0, devs: {} };
+                    projectMap[projCondicionado].hours += h;
+                    projectMap[projCondicionado].devs[user] = (projectMap[projCondicionado].devs[user] || 0) + h;
+
+                    if(!developerMap[user]) developerMap[user] = { hours: 0, projects: {} };
+                    developerMap[user].hours += h;
+                    developerMap[user].projects[projCondicionado] = (developerMap[user].projects[projCondicionado] || 0) + h;
+
+                    if(!matrixStructure[d]) matrixStructure[d] = { total: 0, proyectos: {} };
+                    if(!matrixStructure[d].proyectos[projMatrizExcel]) matrixStructure[d].proyectos[projMatrizExcel] = { total: 0, userHours: {} };
+                    
+                    matrixStructure[d].total += h;
+                    matrixStructure[d].proyectos[projMatrizExcel].total += h;
+                    matrixStructure[d].proyectos[projMatrizExcel].userHours[user] = (matrixStructure[d].proyectos[projMatrizExcel].userHours[user] || 0) + h;
+                    
+                    userTotalsMatrix[user] += h;
+                    globalMatrixSum += h;
+                }
+            });
+
+            const sortedProjs = Object.keys(projectMap).sort((a,b) => projectMap[b].hours - projectMap[a].hours);
+            const sortedDevs = Object.keys(developerMap).sort((a,b) => developerMap[b].hours - developerMap[a].hours);
+
+            renderAccordionTabs(projectMap, developerMap, sortedProjs, sortedDevs);
+            renderMatrixTab(matrixStructure, sortedActiveUsers, userTotalsMatrix, globalMatrixSum);
+        }
+
+        function renderAccordionTabs(projectMap, developerMap, sortedProjs, sortedDevs) {
+            const leftContainer = document.getElementById('projects-accordion-container');
+            leftContainer.innerHTML = "";
+            if(sortedProjs.length === 0) {
+                leftContainer.innerHTML = `<div class="p-4 text-center text-gray-500 italic">No hay datos que coincidan con los filtros.</div>`;
+            } else {
+                sortedProjs.forEach((pName, index) => {
+                    const data = projectMap[pName];
+                    const dList = Object.keys(data.devs);
+                    const div = document.createElement('div');
+                    div.id = `p-row-${index}`;
+                    div.className = "collapse-row-left border-b border-gray-800/30";
+                    let inner = `
+                        <div onclick="toggleLeftRow('p-row-${index}')" class="flex justify-between items-center py-3 px-4 cursor-pointer hover:bg-gray-800/20 select-none">
+                            <span class="font-bold text-white uppercase"><i class="fas fa-chevron-right text-[8px] mr-2 rotate-icon text-gray-500"></i>${pName}</span>
+                            <span class="font-black text-indigo-400 font-mono">${formatNum(data.hours)}h</span>
+                        </div>
+                        <div class="collapse-content bg-gray-950/50"><div class="p-2 pl-8 space-y-1">`;
+                    dList.forEach(dk => {
+                        inner += `<div class="flex justify-between text-[11px] py-1 border-b border-gray-900/30 text-gray-400"><span>${dk}</span><span class="font-mono text-gray-300">${formatNum(data.devs[dk])}h</span></div>`;
+                    });
+                    inner += `</div></div>`;
+                    div.innerHTML = inner;
+                    leftContainer.appendChild(div);
+                });
+            }
+
+            const rightContainer = document.getElementById('developers-accordion-container');
+            rightContainer.innerHTML = "";
+            if(sortedDevs.length === 0) {
+                rightContainer.innerHTML = `<div class="p-4 text-center text-gray-500 italic">No hay desarrolladores bajo este criterio.</div>`;
+            } else {
+                sortedDevs.forEach((dName, index) => {
+                    const data = developerMap[dName];
+                    const pList = Object.keys(data.projects);
+                    const div = document.createElement('div');
+                    div.id = `d-row-${index}`;
+                    div.className = "collapse-row-right border-b border-gray-800/30";
+                    let inner = `
+                        <div onclick="toggleRightRow('d-row-${index}')" class="flex justify-between items-center py-3 px-4 cursor-pointer hover:bg-gray-800/20 select-none">
+                            <span class="font-bold text-white"><i class="fas fa-chevron-right text-[8px] mr-2 rotate-icon text-gray-500"></i>${dName}</span>
+                            <span class="font-black text-emerald-400 font-mono">${formatNum(data.hours)}h</span>
+                        </div>
+                        <div class="collapse-content bg-gray-950/50"><div class="p-2 pl-8 space-y-1">`;
+                    pList.forEach(pk => {
+                        inner += `<div class="flex justify-between text-[11px] py-1 border-b border-gray-900/30 text-gray-400"><span class="uppercase">${pk}</span><span class="font-mono text-gray-300">${formatNum(data.projects[pk])}h</span></div>`;
+                    });
+                    inner += `</div></div>`;
+                    div.innerHTML = inner;
+                    rightContainer.appendChild(div);
+                });
+            }
+        }
+
+        function renderMatrixTab(matrixStructure, sortedActiveUsers, userTotalsMatrix, globalMatrixSum) {
+
+            const thead = document.getElementById('matrix-thead');
+            const tbody = document.getElementById('matrix-tbody');
+
+            let headerHtml = `
+                <tr class="bg-gray-950 text-gray-400 font-bold uppercase tracking-wider border-b border-gray-800 text-[10px]">
+                    <th class="p-3 w-1/4">Estructura Temporal / Proyecto Asignado</th>`;
+
+            sortedActiveUsers.forEach(u => {
+                headerHtml += `<th class="p-3 text-right">${u}</th>`;
+            });
+
+            headerHtml += `
+                    <th class="p-3 text-right text-white">Total General</th>
+                </tr>`;
+
+            thead.innerHTML = headerHtml;
+
+            let bodyHtml = "";
+            let sortedDates = Object.keys(matrixStructure).sort();
+
+            if (sortedDates.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="${sortedActiveUsers.length + 2}"
+                            class="p-8 text-center text-gray-500 italic">
+                            Sin datos bajo los filtros seleccionados.
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            sortedDates.forEach(dateKey => {
+
+                const dayData = matrixStructure[dateKey];
+                const dayClassId = `day-group-${dateKey.replace(/\//g, '-')}`;
+
+                // =========================
+                // FILA RESUMEN DEL DÍA
+                // =========================
+
+                bodyHtml += `
+                    <tr onclick="toggleMatrixDay('${dayClassId}', this)"
+                        class="bg-gray-900/70 font-bold border-t border-gray-800 cursor-pointer hover:bg-gray-800/40 transition select-none group bg-indigo-950/20">
+
+                        <td class="p-2.5 text-amber-400 font-medium flex items-center">
+                            <i class="fas fa-chevron-down mr-2 text-[9px] text-gray-500 transition-transform duration-200 group-arrow"
+                                style="transform: rotate(-90deg);"></i>
+                            <span>📅 ${dateKey}</span>
+                        </td>`;
+
+                // Totales por usuario del día
+                sortedActiveUsers.forEach(userName => {
+
+                    let totalDiaUsuario = 0;
+
+                    Object.values(dayData.proyectos).forEach(proyecto => {
+                        totalDiaUsuario += proyecto.userHours[userName] || 0;
+                    });
+
+                    bodyHtml += `
+                        <td class="p-2.5 text-right font-mono text-emerald-400 font-bold">
+                            ${totalDiaUsuario > 0 ? formatNum(totalDiaUsuario) + 'h' : '-'}
+                        </td>`;
+                });
+
+                bodyHtml += `
+                        <td class="p-2.5 text-right text-gray-300 font-mono font-bold">
+                            ${formatNum(dayData.total)}h
+                        </td>
+                    </tr>`;
+
+                // =========================
+                // FILAS DETALLE PROYECTOS
+                // =========================
+
+                Object.keys(dayData.proyectos)
+                    .sort()
+                    .forEach(pName => {
+
+                        const projData = dayData.proyectos[pName];
+
+                        bodyHtml += `
+                            <tr class="${dayClassId} transition border-b border-gray-900/40 text-gray-300 bg-gray-950/20 day-hidden">
+                                <td class="p-2 pl-8 font-mono text-[11px] text-gray-400">
+                                    ↳ ${pName}
+                                </td>`;
+
+                        sortedActiveUsers.forEach(uName => {
+
+                            const score = projData.userHours[uName] || 0;
+
+                            bodyHtml += `
+                                <td class="p-2 text-right font-mono text-gray-400">
+                                    ${score > 0 ? formatNum(score) + 'h' : '-'}
+                                </td>`;
+                        });
+
+                        bodyHtml += `
+                                <td class="p-2 text-right font-mono font-bold text-gray-200">
+                                    ${formatNum(projData.total)}h
+                                </td>
+                            </tr>`;
+                    });
+            });
+
+            // =========================
+            // FOOTER
+            // =========================
+
+            let footerHtml = `
+                <tr class="bg-indigo-950/40 font-black border-t-2 border-indigo-500 text-white text-[11px]">
+                    <td class="p-3 uppercase tracking-wide">
+                        TOTAL GENERAL DEL CICLO
+                    </td>`;
+
+            sortedActiveUsers.forEach(uName => {
+                footerHtml += `
+                    <td class="p-3 text-right font-mono text-indigo-300">
+                        ${formatNum(userTotalsMatrix[uName])}h
+                    </td>`;
+            });
+
+            footerHtml += `
+                    <td class="p-3 text-right text-indigo-400 font-mono text-xs">
+                        ${formatNum(globalMatrixSum)}h
+                    </td>
+                </tr>`;
+
+            bodyHtml += footerHtml;
+
+            tbody.innerHTML = bodyHtml;
+        }
+
+        function toggleMatrixDay(classId, elementRow) {
+            const subRows = document.querySelectorAll(`.${classId}`);
+            const arrowIcon = elementRow.querySelector('.group-arrow');
+            
+            subRows.forEach(row => {
+                row.classList.toggle('day-hidden');
+            });
+
+            if (subRows[0]?.classList.contains('day-hidden')) {
+                arrowIcon.style.transform = 'rotate(-90deg)';
+                elementRow.classList.add('bg-indigo-950/20');
+            } else {
+                arrowIcon.style.transform = 'rotate(0deg)';
+                elementRow.classList.remove('bg-indigo-950/20');
+            }
+        }
+
+        // NUEVAS FUNCIÓNES: Controladores masivos de expansión/contracción
+        function expandAllMatrixDays() {
+            // Mostrar todas las filas secundarias (quitar day-hidden)
+            document.querySelectorAll('#matrix-tbody tr[class*="day-group-"]').forEach(row => {
+                row.classList.remove('day-hidden');
+            });
+            // Ajustar flechas y fondos de las cabeceras de día
+            document.querySelectorAll('#matrix-tbody tr[onclick*="toggleMatrixDay"]').forEach(headerRow => {
+                headerRow.classList.remove('bg-indigo-950/20');
+                const arrow = headerRow.querySelector('.group-arrow');
+                if (arrow) arrow.style.transform = 'rotate(0deg)';
+            });
+        }
+
+        function collapseAllMatrixDays() {
+            // Ocultar todas las filas secundarias (añadir day-hidden)
+            document.querySelectorAll('#matrix-tbody tr[class*="day-group-"]').forEach(row => {
+                row.classList.add('day-hidden');
+            });
+            // Ajustar flechas y fondos de las cabeceras de día
+            document.querySelectorAll('#matrix-tbody tr[onclick*="toggleMatrixDay"]').forEach(headerRow => {
+                headerRow.classList.add('bg-indigo-950/20');
+                const arrow = headerRow.querySelector('.group-arrow');
+                if (arrow) arrow.style.transform = 'rotate(-90deg)';
+            });
+        }
+
+        function toggleLeftRow(rowId) {
+            const target = document.getElementById(rowId);
+            if (!target) return;
+            const isExp = target.classList.contains('expanded');
+            document.querySelectorAll('.collapse-row-left').forEach(r => r.classList.remove('expanded'));
+            if (!isExp) target.classList.add('expanded');
+        }
+
+        function toggleRightRow(rowId) {
+            const target = document.getElementById(rowId);
+            if (!target) return;
+            const isExp = target.classList.contains('expanded');
+            document.querySelectorAll('.collapse-row-right').forEach(r => r.classList.remove('expanded'));
+            if (!isExp) target.classList.add('expanded');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Comentarios Ticket</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+</head>
+
+<body class="bg-gray-950 text-gray-100">
+
+<div class="container mx-auto p-6 max-w-[95%]">
+
+    <!-- HEADER -->
+
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 mb-6">
+
+        <div class="flex justify-between items-center">
+
+            <div>
+
+                <h1
+                    id="title"
+                    class="text-3xl font-black text-white">
+                </h1>
+
+                <p class="text-gray-400 text-sm mt-1">
+                    Comentarios del Ticket
+                </p>
+
+            </div>
+
+            <button
+                onclick="history.back()"
+                class="bg-gray-800 hover:bg-gray-700 px-5 py-3 rounded-xl font-bold">
+
+                <i class="fas fa-arrow-left mr-2"></i>
+                Volver
+
+            </button>
+
+        </div>
+
+    </div>
+
+    <!-- STATUS -->
+
+    <div
+        id="status-box"
+        class="hidden mb-6 rounded-xl p-4 text-sm">
+    </div>
+
+    <!-- FILTRO -->
+
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5 mb-6">
+
+        <input
+            type="text"
+            id="comment-filter"
+            placeholder="Buscar texto en comentarios..."
+            onkeyup="filterComments()"
+            class="w-full bg-gray-950 border border-gray-700 rounded-xl px-4 py-3 text-sm"
+        >
+
+    </div>
+
+    <!-- TABLA -->
+
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden">
+
+        <div class="p-5 border-b border-gray-800 flex justify-between items-center">
+
+            <h2 class="text-lg font-bold">
+                Comentarios
+            </h2>
+
+            <button
+                onclick="loadComments()"
+                class="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-xl text-sm font-bold">
+
+                <i class="fas fa-sync-alt mr-2"></i>
+                Actualizar
+
+            </button>
+
+        </div>
+
+        <div class="overflow-auto">
+
+            <table class="w-full text-sm">
+
+                <thead
+                    id="comments-head"
+                    class="bg-gray-950">
+                </thead>
+
+                <tbody
+                    id="comments-body"
+                    class="divide-y divide-gray-800">
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+/* =========================================
+PARAMETROS
+========================================= */
+
+const params =
+    new URLSearchParams(
+        window.location.search
+    );
+
+const spaceId =
+    params.get('space_id');
+
+const ticketNumber =
+    params.get('ticket_number');
+
+const ticketId =
+    params.get('ticket_id');
+
+let commentsData = [];
+
+document.getElementById(
+    'title'
+).innerHTML =
+    `Comentarios Ticket ${ticketId}`;
+
+/* =========================================
+STATUS
+========================================= */
+
+function showStatus(message, type='info'){
+
+    const box =
+        document.getElementById(
+            'status-box'
+        );
+
+    box.classList.remove(
+        'hidden'
+    );
+
+    if(type === 'success'){
+
+        box.className =
+        'mb-6 rounded-xl border border-emerald-900 bg-emerald-950/20 p-4 text-sm text-emerald-400';
+    }
+    else if(type === 'error'){
+
+        box.className =
+        'mb-6 rounded-xl border border-red-900 bg-red-950/20 p-4 text-sm text-red-400';
+    }
+    else{
+
+        box.className =
+        'mb-6 rounded-xl border border-cyan-900 bg-cyan-950/20 p-4 text-sm text-cyan-400';
+    }
+
+    box.innerHTML =
+        message;
+}
+
+/* =========================================
+CARGAR COMENTARIOS
+========================================= */
+
+async function loadComments(){
+
+    try{
+
+        showStatus(
+            'Cargando comentarios...'
+        );
+
+        let allComments = [];
+
+        for(let page = 1; page <= 100; page++){
+
+            const url =
+                `assembla_api.php?endpoint=ticket_comments&space_id=${spaceId}&ticket_id=${ticketId}&page=${page}`;
+
+            console.log('URL:', url);
+
+            const response =
+                await fetch(url);
+
+            const data =
+                await response.json();
+
+            console.log(
+                'PAGE',
+                page,
+                data
+            );
+
+            if(data.error){
+
+                console.error(data);
+
+                showStatus(
+                    JSON.stringify(data),
+                    'error'
+                );
+
+                return;
+            }
+
+            if(
+                !Array.isArray(data)
+                ||
+                data.length === 0
+            ){
+                break;
+            }
+
+            allComments.push(
+                ...data
+            );
+        }
+
+        commentsData =
+            allComments;
+
+        renderTable(
+            commentsData
+        );
+
+        showStatus(
+            `${allComments.length} comentarios encontrados.`,
+            'success'
+        );
+
+    }catch(error){
+
+        console.error(error);
+
+        showStatus(
+            error.message,
+            'error'
+        );
+    }
+}
+
+/* =========================================
+FILTRO
+========================================= */
+
+function filterComments(){
+
+    const text =
+        document
+        .getElementById(
+            'comment-filter'
+        )
+        .value
+        .toLowerCase();
+
+    const filtered =
+        commentsData.filter(c => {
+
+            const comment =
+                String(
+                    c.comment || ''
+                ).toLowerCase();
+
+            return comment.includes(
+                text
+            );
+        });
+
+    renderTable(
+        filtered
+    );
+}
+
+/* =========================================
+TABLA DINAMICA
+========================================= */
+
+function renderTable(data){
+
+    const thead =
+        document.getElementById(
+            'comments-head'
+        );
+
+    const tbody =
+        document.getElementById(
+            'comments-body'
+        );
+
+    if(
+        !Array.isArray(data)
+        ||
+        data.length === 0
+    ){
+
+        thead.innerHTML = '';
+
+        tbody.innerHTML = `
+            <tr>
+                <td class="p-4">
+                    Sin comentarios
+                </td>
+            </tr>
+        `;
+
+        return;
+    }
+
+    const columns = [];
+
+    data.forEach(row => {
+
+        Object.keys(row).forEach(key => {
+
+            if(
+                !columns.includes(key)
+            ){
+
+                columns.push(
+                    key
+                );
+            }
+        });
+    });
+
+    let headHTML =
+        '<tr>';
+
+    columns.forEach(col => {
+
+        headHTML += `
+            <th class="p-3 text-left whitespace-nowrap font-bold">
+                ${col}
+            </th>
+        `;
+    });
+
+    headHTML +=
+        '</tr>';
+
+    thead.innerHTML =
+        headHTML;
+
+    let bodyHTML = '';
+
+    data.forEach(row => {
+
+        bodyHTML += `
+            <tr class="hover:bg-gray-950/40">
+        `;
+
+        columns.forEach(col => {
+
+            let value =
+                row[col];
+
+            if(
+                value === null
+                ||
+                value === undefined
+            ){
+                value = '-';
+            }
+            else if(
+                typeof value === 'object'
+            ){
+
+                try{
+
+                    value =
+                        JSON.stringify(
+                            value
+                        );
+
+                }catch{
+
+                    value =
+                        '[OBJECT]';
+                }
+            }
+
+            value =
+                String(value)
+                .replace(/</g,'&lt;')
+                .replace(/>/g,'&gt;');
+
+            bodyHTML += `
+                <td class="
+                    p-3
+                    text-xs
+                    align-top
+                    border-b
+                    border-gray-800
+                    whitespace-nowrap
+                ">
+                    ${value}
+                </td>
+            `;
+        });
+
+        bodyHTML +=
+            '</tr>';
+    });
+
+    tbody.innerHTML =
+        bodyHTML;
+}
+
+/* =========================================
+AUTOLOAD
+========================================= */
+
+window.addEventListener(
+    'DOMContentLoaded',
+    () => {
+
+        loadComments();
+    }
+);
+
+</script>
+
+</body>
+</html>

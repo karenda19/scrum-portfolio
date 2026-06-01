@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Detalle Space</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+</head>
+
+<body class="bg-gray-950 text-gray-100">
+
+<div class="container mx-auto p-6 max-w-[95%]">
+
+    <!-- HEADER -->
+
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 mb-6">
+
+        <div class="flex justify-between items-center">
+
+            <div>
+
+                <h1
+                    id="space-title"
+                    class="text-3xl font-black text-white">
+                </h1>
+
+                <p class="text-gray-400 text-sm mt-1">
+                    Tickets y Milestones
+                </p>
+
+            </div>
+
+            <button
+                onclick="window.location.href='configuracion.html'"
+                class="bg-gray-800 hover:bg-gray-700 px-5 py-3 rounded-xl font-bold">
+
+                <i class="fas fa-arrow-left mr-2"></i>
+                Volver
+
+            </button>
+
+        </div>
+
+    </div>
+
+    <!-- STATUS -->
+
+    <div
+        id="status-box"
+        class="hidden mb-6 rounded-xl p-4 text-sm">
+    </div>
+
+    <!-- TABS -->
+
+    <div class="flex gap-3 mb-6">
+
+        <button
+            id="tab-tickets"
+            onclick="showTab('tickets')"
+            class="bg-cyan-600 px-5 py-3 rounded-xl font-bold text-sm">
+
+            <i class="fas fa-ticket-alt mr-2"></i>
+            Tickets
+
+        </button>
+
+        <button
+            id="tab-milestones"
+            onclick="showTab('milestones')"
+            class="bg-gray-800 px-5 py-3 rounded-xl font-bold text-sm">
+
+            <i class="fas fa-flag-checkered mr-2"></i>
+            Milestones
+
+        </button>
+
+    </div>
+
+    <!-- TICKETS -->
+
+    <div
+        id="tickets-section"
+        class="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden">
+
+        <div class="p-5 border-b border-gray-800 flex justify-between items-center">
+
+            <h2 class="text-lg font-bold">
+                Tickets
+            </h2>
+
+            <div class="flex gap-3">
+
+                <input
+                    type="text"
+                    id="ticket-filter"
+                    placeholder="Buscar por Number o Summary..."
+                    onkeyup="filterTickets()"
+                    class="bg-gray-950 border border-gray-700 rounded-xl px-4 py-2 text-sm w-80"
+                />
+
+                <button
+                    onclick="updateTickets()"
+                    class="bg-cyan-600 hover:bg-cyan-500 px-4 py-2 rounded-xl text-sm font-bold">
+
+                    <i class="fas fa-sync-alt mr-2"></i>
+                    Actualizar Tickets
+
+                </button>
+
+
+            </div>
+
+        </div>
+
+        <div class="overflow-auto">
+
+            <table class="w-full text-sm">
+
+                <thead
+                    id="tickets-head"
+                    class="bg-gray-950">
+                </thead>
+
+                <tbody
+                    id="tickets-table"
+                    class="divide-y divide-gray-800">
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <!-- MILESTONES -->
+
+    <div
+        id="milestones-section"
+        class="hidden bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden">
+
+        <div class="p-5 border-b border-gray-800 flex justify-between items-center">
+
+            <h2 class="text-lg font-bold">
+                Milestones
+            </h2>
+
+            <div class="flex gap-3">
+
+                <input
+                    type="text"
+                    id="milestone-filter"
+                    placeholder="Buscar por Title..."
+                    onkeyup="filterMilestones()"
+                    class="bg-gray-950 border border-gray-700 rounded-xl px-4 py-2 text-sm w-80"
+                />
+
+                <button
+                    onclick="updateMilestones()"
+                    class="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-xl text-sm font-bold">
+
+                    <i class="fas fa-sync-alt mr-2"></i>
+                    Actualizar Milestones
+
+                </button>
+
+            </div>
+
+        </div>
+
+        <div class="overflow-auto">
+
+            <table class="w-full text-sm">
+
+                <thead
+                    id="milestones-head"
+                    class="bg-gray-950">
+                </thead>
+
+                <tbody
+                    id="milestones-table"
+                    class="divide-y divide-gray-800">
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+const params =
+    new URLSearchParams(window.location.search);
+
+const spaceId =
+    params.get('space_id');
+
+    const ticketId =
+    params.get('ticket_id');
+
+const spaceName =
+    params.get('space_name');
+
+let ticketsData = [];
+
+let ticketSortAsc = true;
+
+let milestonesData = [];
+
+document.getElementById(
+    'space-title'
+).innerHTML = decodeURIComponent(spaceName);
+/* =========================================
+COMENTARIOS
+========================================= */
+
+function openComments(ticketId, ticketNumber){
+
+    window.location.href =
+        `ticket_comments.html?space_id=${spaceId}`
+        + `&ticket_id=${ticketId}`
+        + `&ticket_number=${ticketNumber}`
+        + `&space_name=${encodeURIComponent(spaceName)}`;
+}
+
+
+/* =========================================
+STATUS
+========================================= */
+
+function showStatus(message, type='info'){
+
+    const box =
+        document.getElementById('status-box');
+
+    box.classList.remove('hidden');
+
+    if(type === 'success'){
+
+        box.className =
+        'mb-6 rounded-xl border border-emerald-900 bg-emerald-950/20 p-4 text-sm text-emerald-400';
+    }
+    else if(type === 'error'){
+
+        box.className =
+        'mb-6 rounded-xl border border-red-900 bg-red-950/20 p-4 text-sm text-red-400';
+    }
+    else{
+
+        box.className =
+        'mb-6 rounded-xl border border-cyan-900 bg-cyan-950/20 p-4 text-sm text-cyan-400';
+    }
+
+    box.innerHTML = message;
+}
+
+/* =========================================
+TABS
+========================================= */
+
+function showTab(tab){
+
+    document
+    .getElementById('tickets-section')
+    .classList.add('hidden');
+
+    document
+    .getElementById('milestones-section')
+    .classList.add('hidden');
+
+    document
+    .getElementById('tab-tickets')
+    .className =
+    'bg-gray-800 px-5 py-3 rounded-xl font-bold text-sm';
+
+    document
+    .getElementById('tab-milestones')
+    .className =
+    'bg-gray-800 px-5 py-3 rounded-xl font-bold text-sm';
+
+    if(tab === 'tickets'){
+
+        document
+        .getElementById('tickets-section')
+        .classList.remove('hidden');
+
+        document
+        .getElementById('tab-tickets')
+        .className =
+        'bg-cyan-600 px-5 py-3 rounded-xl font-bold text-sm';
+    }
+
+    if(tab === 'milestones'){
+
+        document
+        .getElementById('milestones-section')
+        .classList.remove('hidden');
+
+        document
+        .getElementById('tab-milestones')
+        .className =
+        'bg-cyan-600 px-5 py-3 rounded-xl font-bold text-sm';
+    }
+}
+
+/* =========================================
+LOAD LOCAL DATA
+========================================= */
+
+function loadLocalData(){
+
+    const tickets =
+        JSON.parse(
+            localStorage.getItem(
+                `tickets_${spaceId}`
+            ) || '[]'
+        );
+
+    const milestones =
+        JSON.parse(
+            localStorage.getItem(
+                `milestones_${spaceId}`
+            ) || '[]'
+        );
+
+        if(tickets.length > 0){
+
+            ticketsData = tickets;
+
+            renderTable(
+                'tickets-head',
+                'tickets-table',
+                tickets
+            );
+        }
+
+        if(milestones.length > 0){
+
+            milestonesData = milestones;
+
+            renderTable(
+                'milestones-head',
+                'milestones-table',
+                milestones
+            );
+        }
+}
+
+/* =========================================
+UPDATE TICKETS
+========================================= */
+
+async function updateTickets(){
+
+    try{
+
+        showStatus(
+            'Actualizando tickets...'
+        );
+
+        let allTickets = [];
+
+        for(let page = 1; page <= 100; page++){
+
+            console.log('PAGE TICKETS:', page);
+
+            const response =
+                await fetch(
+                `assembla_api.php?endpoint=ticket_comments&space_id=${spaceId}&ticket_number=${ticketNumber}&page=${page}`
+            );
+
+            /* =========================
+               VALIDAR RESPONSE
+            ========================= */
+
+            if(!response.ok){
+
+                console.error(
+                    'HTTP ERROR',
+                    response.status
+                );
+
+                break;
+            }
+
+            /* =========================
+               OBTENER TEXTO
+            ========================= */
+
+            const text =
+                await response.text();
+
+            console.log(
+                'RAW RESPONSE:',
+                text
+            );
+
+            /* =========================
+               SI VIENE VACIO
+            ========================= */
+
+            if(!text || text.trim() === ''){
+
+                console.log(
+                    'RESPUESTA VACIA'
+                );
+
+                break;
+            }
+
+            /* =========================
+               PARSE JSON
+            ========================= */
+
+            let data = [];
+
+            try{
+
+                data =
+                    JSON.parse(text);
+
+            }catch(error){
+
+                console.error(
+                    'JSON INVALIDO',
+                    error
+                );
+
+                break;
+            }
+
+            /* =========================
+               VALIDAR ARRAY
+            ========================= */
+
+            if(!Array.isArray(data)){
+
+                console.log(
+                    'NO ES ARRAY',
+                    data
+                );
+
+                break;
+            }
+
+            /* =========================
+               SIN MÁS DATOS
+            ========================= */
+
+            if(data.length === 0){
+
+                console.log(
+                    'FIN TICKETS'
+                );
+
+                break;
+            }
+
+            const simplifiedTickets =
+            data.map(ticket => ({
+
+                id: ticket.id,
+                number: ticket.number,
+                summary: ticket.summary,
+                status: ticket.status,
+                state: ticket.state,
+                priority: ticket.priority,
+                assigned_to_name: ticket.assigned_to_name,
+                milestone_title: ticket.milestone_title,
+                created_on: ticket.created_on,
+                updated_at: ticket.updated_at
+
+            }));
+
+        allTickets.push(...simplifiedTickets);
+                }
+
+        ticketsData = allTickets;
+
+            /* =========================
+            LIMPIAR STORAGE ANTERIOR
+            ========================= */
+
+            localStorage.removeItem(
+                `tickets_${spaceId}`
+            );
+
+            /* =========================
+            GUARDAR NUEVO STORAGE
+            ========================= */
+
+            localStorage.setItem(
+                `tickets_${spaceId}`,
+                JSON.stringify(allTickets)
+            );
+
+        renderTable(
+            'tickets-head',
+            'tickets-table',
+            allTickets
+        );
+
+        if(allTickets.length === 0){
+
+            showStatus(
+                'Este space no tiene tickets.',
+                'info'
+            );
+        }
+        else{
+
+            showStatus(
+                `${allTickets.length} tickets cargados.`,
+                'success'
+            );
+        }
+
+    }catch(error){
+
+        console.error(error);
+
+        showStatus(
+            'Error actualizando tickets.',
+            'error'
+        );
+    }
+}
+
+/* =========================================
+UPDATE MILESTONES
+========================================= */
+
+async function updateMilestones(){
+
+    try{
+
+        showStatus(
+            'Actualizando milestones...'
+        );
+
+        let allMilestones = [];
+
+        for(let page = 1; page <= 100; page++){
+
+            console.log('PAGE MILESTONES:', page);
+
+            const response =
+                await fetch(
+                    `assembla_api.php?endpoint=milestones&space_id=${spaceId}&page=${page}`
+                );
+
+            /* =========================
+               VALIDAR RESPONSE
+            ========================= */
+
+            if(!response.ok){
+
+                console.error(
+                    'HTTP ERROR',
+                    response.status
+                );
+
+                break;
+            }
+
+            /* =========================
+               OBTENER TEXTO
+            ========================= */
+
+            const text =
+                await response.text();
+
+            console.log(
+                'RAW RESPONSE:',
+                text
+            );
+
+            /* =========================
+               SI VIENE VACIO
+            ========================= */
+
+            if(!text || text.trim() === ''){
+
+                console.log(
+                    'RESPUESTA VACIA'
+                );
+
+                break;
+            }
+
+            /* =========================
+               PARSE JSON
+            ========================= */
+
+            let data = [];
+
+            try{
+
+                data =
+                    JSON.parse(text);
+
+            }catch(error){
+
+                console.error(
+                    'JSON INVALIDO',
+                    error
+                );
+
+                break;
+            }
+
+            /* =========================
+               VALIDAR ARRAY
+            ========================= */
+
+            if(!Array.isArray(data)){
+
+                console.log(
+                    'NO ES ARRAY',
+                    data
+                );
+
+                break;
+            }
+
+            /* =========================
+               SIN MÁS DATOS
+            ========================= */
+
+            if(data.length === 0){
+
+                console.log(
+                    'FIN MILESTONES'
+                );
+
+                break;
+            }
+
+            const simplifiedMilestones =
+            data.map(milestone => ({
+
+                id: milestone.id,
+                title: milestone.title,
+                description: milestone.description,
+                start_date: milestone.start_date,
+                due_date: milestone.due_date,
+                completed_date: milestone.completed_date,
+                is_completed: milestone.is_completed,
+                created_at: milestone.created_at,
+                updated_at: milestone.updated_at
+
+            }));
+
+allMilestones.push(...simplifiedMilestones);
+        }
+
+       milestonesData = allMilestones;
+
+        /* =========================
+        LIMPIAR STORAGE ANTERIOR
+        ========================= */
+
+        localStorage.removeItem(
+            `milestones_${spaceId}`
+        );
+
+        /* =========================
+        GUARDAR NUEVO STORAGE
+        ========================= */
+
+        localStorage.setItem(
+            `milestones_${spaceId}`,
+            JSON.stringify(allMilestones)
+        );
+
+        renderTable(
+            'milestones-head',
+            'milestones-table',
+            allMilestones
+        );
+
+        if(allMilestones.length === 0){
+
+            showStatus(
+                'Este space no tiene milestones.',
+                'info'
+            );
+        }
+        else{
+
+            showStatus(
+                `${allMilestones.length} milestones cargados.`,
+                'success'
+            );
+        }
+
+    }catch(error){
+
+        console.error(error);
+
+        showStatus(
+            'Error actualizando milestones.',
+            'error'
+        );
+    }
+}
+
+
+/* =========================================
+RENDER TABLE
+========================================= */
+
+function renderTable(headId, bodyId, data){
+
+    const thead =
+        document.getElementById(headId);
+
+    const tbody =
+        document.getElementById(bodyId);
+
+    /* =========================
+       VALIDAR DATA
+    ========================= */
+
+    if(
+        !Array.isArray(data)
+        ||
+        data.length === 0
+    ){
+
+        thead.innerHTML = '';
+
+        tbody.innerHTML = `
+            <tr>
+                <td class="p-4">
+                    Sin datos
+                </td>
+            </tr>
+        `;
+
+        return;
+    }
+
+    /* =========================
+       COLUMNAS DINÁMICAS
+    ========================= */
+
+    const columns = [];
+
+    data.forEach(row => {
+
+        Object.keys(row).forEach(key => {
+
+            if(!columns.includes(key)){
+
+                columns.push(key);
+            }
+        });
+    });
+
+   /* =========================
+    HEADERS
+    ========================= */
+
+    let headHTML = '<tr>';
+
+    columns.forEach(col => {
+
+        headHTML += `
+            <th
+                onclick="
+                    ${bodyId === 'tickets-table' && col === 'number'
+                        ? `sortTicketsByNumber()`
+                        : ''}
+                "
+                class="
+                    p-3
+                    text-left
+                    whitespace-nowrap
+                    font-bold
+                    ${bodyId === 'tickets-table' && col === 'number'
+                        ? 'cursor-pointer hover:text-cyan-400'
+                        : ''}
+                "
+            >
+                ${col}
+            </th>
+        `;
+    });
+
+    /* COLUMNA ACCIONES */
+
+    if(bodyId === 'tickets-table'){
+
+        headHTML += `
+            <th class="p-3 font-bold">
+                Acciones
+            </th>
+        `;
+    }
+
+    headHTML += '</tr>';
+
+    thead.innerHTML = headHTML;
+
+    /* =========================
+       BODY
+    ========================= */
+
+    let bodyHTML = '';
+
+    data.forEach(row => {
+
+        bodyHTML += `
+            <tr class="border-b border-gray-800 hover:bg-gray-950/40">
+        `;
+
+        columns.forEach(col => {
+
+            let value = row[col];
+
+            /* =========================
+               NULL / UNDEFINED
+            ========================= */
+
+            if(
+                value === null
+                ||
+                value === undefined
+            ){
+                value = '-';
+            }
+
+            /* =========================
+               OBJECT / ARRAY
+            ========================= */
+
+            else if(
+                typeof value === 'object'
+            ){
+
+                try{
+
+                    value =
+                        JSON.stringify(value);
+
+                }catch{
+
+                    value = '[OBJECT]';
+                }
+            }
+
+            /* =========================
+               BOOLEAN
+            ========================= */
+
+            else if(
+                typeof value === 'boolean'
+            ){
+
+                value =
+                    value
+                    ? 'TRUE'
+                    : 'FALSE';
+            }
+
+            /* =========================
+               ESCAPAR HTML
+            ========================= */
+
+            value = String(value)
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+     
+            bodyHTML += `
+                <td class="p-3 whitespace-nowrap text-xs align-top">
+                    ${value}
+                </td>
+            `;
+        });
+
+        if(bodyId === 'tickets-table'){
+
+            bodyHTML += `
+                <td class="p-3">
+
+                   <button
+                        onclick="openComments('${row.id}','${row.number}')"
+                        class="bg-purple-600 hover:bg-purple-500 px-3 py-1 rounded-lg text-xs font-bold">
+                        Comentarios
+                    </button>
+
+                </td>
+            `;
+        }
+
+        bodyHTML += '</tr>';
+    });
+
+    tbody.innerHTML = bodyHTML;
+}
+
+
+/* =========================================
+FILTRO MILESTONE
+========================================= */
+function filterMilestones(){
+
+    const text =
+        document.getElementById(
+            'milestone-filter'
+        ).value.toLowerCase();
+
+    const filtered =
+        milestonesData.filter(m => {
+
+            const title =
+                String(m.title || '')
+                .toLowerCase();
+
+            return title.includes(text);
+        });
+
+    renderTable(
+        'milestones-head',
+        'milestones-table',
+        filtered
+    );
+}
+
+/* =========================================
+FUNCION DE ORDENAMIENTO
+========================================= */
+
+
+function sortTicketsByNumber(){
+
+    ticketsData.sort((a, b) => {
+
+        const numA =
+            Number(a.number || 0);
+
+        const numB =
+            Number(b.number || 0);
+
+        return ticketSortAsc
+            ? numA - numB
+            : numB - numA;
+    });
+
+    ticketSortAsc =
+        !ticketSortAsc;
+
+    renderTable(
+        'tickets-head',
+        'tickets-table',
+        ticketsData
+    );
+}
+/* =========================================
+FILTRO TICKETS
+========================================= */
+
+
+function filterTickets(){
+
+    const text =
+        document.getElementById(
+            'ticket-filter'
+        ).value.toLowerCase();
+
+    const filtered =
+        ticketsData.filter(ticket => {
+
+            const number =
+                String(ticket.number || '')
+                .toLowerCase();
+
+            const summary =
+                String(ticket.summary || '')
+                .toLowerCase();
+
+            return (
+                number.includes(text)
+                ||
+                summary.includes(text)
+            );
+        });
+
+    renderTable(
+        'tickets-head',
+        'tickets-table',
+        filtered
+    );
+}
+/* =========================================
+AUTOLOAD
+========================================= */
+
+window.addEventListener(
+    'DOMContentLoaded',
+    () => {
+
+        showTab('tickets');
+
+        loadLocalData();
+    }
+);
+
+</script>
+
+</body>
+</html>

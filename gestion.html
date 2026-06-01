@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scrum Portfolio - Gestión e Importación Masiva</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body class="bg-gray-950 text-gray-100 font-sans antialiased">
+
+    <nav class="bg-gray-900 border-b border-gray-800 sticky top-0 z-50 p-4 shadow-xl">
+        <div class="container mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 p-2 rounded-lg text-white shadow-lg shadow-indigo-500/30">
+                    <i class="fas fa-layer-group text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-wide">Panel de Scrum Master</h1>
+                    <p class="text-xs text-gray-400">Módulo de Administración de Datos Avanzado</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-2">
+                <a href="index.html" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 transition">
+                    <i class="fas fa-th-large mr-1.5"></i>Vista Proyectos
+                </a>
+                <a href="metricas.html" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 transition">
+                    <i class="fas fa-chart-pie mr-1.5"></i>Métricas
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-6 max-w-7xl space-y-6">
+        
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between">
+            <div>
+                <h3 class="text-base font-bold text-emerald-400 mb-2"><i class="fas fa-file-excel mr-2"></i>Cargar Exportación Ordenada (Excel / .xlsx)</h3>
+                <p class="text-xs text-gray-400 leading-relaxed">
+                    Sube tu archivo de Excel. El sistema cruzará de manera exacta las fechas partiendo de forma estricta desde el **año 2025 para el Sprint 25**, garantizando la continuidad cronológica quincenal estricta.
+                </p>
+                
+                <div class="border-2 border-dashed border-gray-700 hover:border-emerald-500/50 rounded-xl p-5 mt-3 text-center bg-gray-950/50 cursor-pointer transition relative">
+                    <input type="file" id="excel-file-input" accept=".xlsx, .xls" onchange="processExcel(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                    <i class="fas fa-cloud-upload-alt text-2xl text-gray-600 mb-1 block" id="upload-icon"></i>
+                    <p class="text-xs font-medium text-gray-300" id="upload-text">Selecciona o arrastra tu archivo Excel (.xlsx) aquí</p>
+                </div>
+            </div>
+            <div id="import-log" class="mt-3 p-3 bg-gray-950 rounded-xl border border-gray-800 text-xs text-gray-400 hidden"></div>
+        </div>
+
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden shadow-xl">
+            <div class="p-6 border-b border-gray-800 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                <div>
+                    <h3 class="text-base font-bold">Listado Detallado de Tiempos Registrados</h3>
+                    <p class="text-xs text-gray-500 mt-1">Modifica el proyecto haciendo clic en el icono de edición directamente en la fila de la tabla.</p>
+                </div>
+                
+                <!-- ===================================================== -->
+                <!-- CONTENEDOR PRINCIPAL DE FILTROS -->
+                <!-- ===================================================== -->
+                <div class="flex flex-col sm:flex-row flex-wrap items-center gap-3 w-full lg:w-auto">
+
+                    <!-- ===================================================== -->
+                    <!-- FILTRO POR SPRINT -->
+                    <!-- ===================================================== -->
+                    <div class="flex items-center space-x-2 bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 w-full sm:w-52">
+
+                        <!-- Icono -->
+                        <i class="fas fa-filter text-indigo-400 text-xs"></i>
+
+                        <!-- Texto -->
+                        <span class="text-xs text-gray-400 font-medium">
+                            Sprint:
+                        </span>
+
+                        <!-- Select de sprint -->
+                        <select 
+                            id="sprint-view-filter"
+                            onchange="handleSprintFilterChange(this.value)"
+
+                            class="
+                                bg-gray-900
+                                text-white
+                                text-xs
+                                font-bold
+                                focus:outline-none
+                                cursor-pointer
+                                w-full
+                                border
+                                border-gray-700
+                                rounded
+                                px-2
+                                py-1
+                                appearance-none
+                            "
+                        >
+                        </select>
+
+                    </div>
+
+                    <!-- ===================================================== -->
+                    <!-- FILTRO POR RANGO DE FECHAS -->
+                    <!-- ===================================================== -->
+                    <div class="flex flex-wrap items-center gap-3 bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 w-full lg:w-auto">
+
+                        <!-- FECHA DESDE -->
+                        <div class="flex items-center gap-2">
+
+                            <i class="fas fa-calendar-day text-emerald-400 text-xs"></i>
+
+                            <span class="text-xs text-gray-400 font-medium">
+                                Desde:
+                            </span>
+
+                            <input
+                                type="date"
+                                id="start-date-filter"
+                                onchange="handleDateRangeFilter()"
+
+                                class="
+                                    bg-gray-900
+                                    border
+                                    border-gray-700
+                                    rounded
+                                    px-2
+                                    py-1
+                                    text-white
+                                    text-xs
+                                    focus:outline-none
+                                    focus:border-emerald-500
+                                "
+                            >
+
+                        </div>
+
+                        <!-- FECHA HASTA -->
+                        <div class="flex items-center gap-2">
+
+                            <span class="text-xs text-gray-400 font-medium">
+                                Hasta:
+                            </span>
+
+                            <input
+                                type="date"
+                                id="end-date-filter"
+                                onchange="handleDateRangeFilter()"
+
+                                class="
+                                    bg-gray-900
+                                    border
+                                    border-gray-700
+                                    rounded
+                                    px-2
+                                    py-1
+                                    text-white
+                                    text-xs
+                                    focus:outline-none
+                                    focus:border-emerald-500
+                                "
+                            >
+
+                        </div>
+
+                    </div>
+
+                    <!-- ===================================================== -->
+                    <!-- BUSCADOR DE PROYECTOS -->
+                    <!-- ===================================================== -->
+                    <div class="relative w-full sm:w-48">
+
+                        <!-- Icono -->
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-500">
+                            <i class="fas fa-search text-xs"></i>
+                        </span>
+
+                        <!-- Input -->
+                        <input
+                            type="text"
+                            id="search-project-filter"
+                            oninput="handleSearchFilterChange()"
+                            placeholder="Buscar proyecto..."
+
+                            class="
+                                w-full
+                                bg-gray-950
+                                border
+                                border-gray-800
+                                rounded-xl
+                                pl-8
+                                pr-3
+                                py-2
+                                text-xs
+                                text-white
+                                focus:border-indigo-500
+                                focus:outline-none
+                                transition
+                            "
+                        >
+
+                    </div>
+
+                    <!-- ===================================================== -->
+                    <!-- BOTONES -->
+                    <!-- ===================================================== -->
+                    <div class="flex items-center space-x-2 w-full sm:w-auto justify-end">
+
+                        <!-- BOTON ELIMINAR -->
+                        <button
+                            id="btn-delete-selected"
+                            onclick="deleteSelectedRows()"
+
+                            class="
+                                hidden
+                                text-xs
+                                bg-red-600
+                                hover:bg-red-500
+                                text-white
+                                px-3
+                                py-2
+                                rounded-lg
+                                transition
+                                font-bold
+                                shadow-lg
+                                shadow-red-600/20
+                            "
+                        >
+                            <i class="fas fa-trash mr-1.5"></i>
+
+                            Eliminar
+                            (
+                            <span id="selected-count">0</span>
+                            )
+                        </button>
+
+                        <!-- BOTON BORRAR TODO -->
+                        <button
+                            onclick="clearAllData()"
+
+                            class="
+                                text-xs
+                                bg-gray-950
+                                text-red-400
+                                border
+                                border-red-900/40
+                                hover:bg-red-950/80
+                                px-3
+                                py-2
+                                rounded-lg
+                                transition
+                                font-semibold
+                                whitespace-nowrap
+                            "
+                        >
+
+                            <i class="fas fa-dumpster mr-1"></i>
+
+                            Borrar Todo
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="px-6 py-3 bg-gray-900/50 border-b border-gray-800/60 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-gray-400">
+                <div class="flex items-center space-x-2">
+                    <span>Mostrar</span>
+                    <select id="page-size-select" onchange="changePageSize(this.value)" class="bg-gray-950 border border-gray-800 text-white rounded px-2 py-1 focus:outline-none focus:border-indigo-500 cursor-pointer">
+                        <option value="10">10</option>
+                        <option value="20">20</option>
+                        <option value="50" selected>50</option>
+                        <option value="100">100</option>
+                    </select>
+                    <span>registros por página</span>
+                </div>
+                <div id="table-info" class="font-medium text-indigo-400">
+                    Mostrando registros del 0 al 0
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-gray-300">
+                    <thead class="bg-gray-950 text-xs uppercase tracking-wider text-gray-400 border-b border-gray-800">
+                        <tr>
+                            <th class="p-4 w-10 text-center select-none">
+                                <input type="checkbox" id="check-all" onclick="toggleSelectAll(this)" class="w-4 h-4 rounded accent-indigo-600 bg-gray-800 border-gray-700 cursor-pointer">
+                            </th>
+                            <th class="p-4 w-12 text-center select-none">Acción</th>
+                            <th class="p-4 select-none">Sprint</th>
+                            <th class="p-4 select-none">Fecha</th>
+                            <th class="p-4 select-none">Usuario</th>
+                            <th class="p-4 select-none w-48">Project Name (Excel)</th> <th class="p-4 select-none w-64">Proyecto Asignado</th>
+                            <th class="p-4 select-none">Ticket</th>
+                            <th class="p-4 text-right select-none">Horas</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-table-body" class="divide-y divide-gray-800/60 text-xs">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="p-4 bg-gray-950 border-t border-gray-800 flex justify-between items-center gap-4">
+                <button id="btn-prev-page" onclick="goToPage(currentPage - 1)" class="px-4 py-2 rounded-lg bg-gray-900 border border-gray-800 hover:border-gray-700 text-xs font-semibold text-gray-300 hover:text-white transition disabled:opacity-40 disabled:cursor-not-allowed">
+                    <i class="fas fa-chevron-left mr-1.5"></i>Anterior
+                </button>
+                <div class="text-xs text-gray-400 font-medium">
+                    Página <span id="current-page-label" class="text-white font-bold">1</span> de <span id="total-pages-label" class="text-white font-bold">1</span>
+                </div>
+                <button id="btn-next-page" onclick="goToPage(currentPage + 1)" class="px-4 py-2 rounded-lg bg-gray-900 border border-gray-800 hover:border-gray-700 text-xs font-semibold text-gray-300 hover:text-white transition disabled:opacity-40 disabled:cursor-not-allowed">
+                    Siguiente<i class="fas fa-chevron-right ml-1.5"></i>
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        let historyData = [];
+        let currentPage = 1;
+        let pageSize = 50;
+        
+        /* ===================================================== */
+        /* VARIABLES GLOBALES */
+        /* ===================================================== */
+
+        /* Sprint seleccionado */
+        let currentSelectedSprint = "Sprint 60";
+
+        /* Fecha inicial del filtro */
+        let currentStartDate = "";
+
+        /* Fecha final del filtro */
+        let currentEndDate = "";
+
+        /* Texto del buscador */
+        let currentSearchKeyword = "";
+
+        /* Fila que se encuentra en edición */
+        let inlineEditingIndex = null;
+
+        const SPRINTS_CALENDAR = [];
+
+        function generateCompanySprintsTimeline() {
+            SPRINTS_CALENDAR.push(
+                { name: "Sprint 25", start: "2025-01-07", end: "2025-01-18", workingDays: 9,  capacityHours: 63 },
+                { name: "Sprint 26", start: "2025-01-19", end: "2025-01-30", workingDays: 10, capacityHours: 70 },
+                { name: "Sprint 27", start: "2025-02-02", end: "2025-02-13", workingDays: 10, capacityHours: 70 },
+                { name: "Sprint 28", start: "2025-02-16", end: "2025-02-27", workingDays: 10, capacityHours: 70 },
+                { name: "Sprint 29", start: "2025-03-02", end: "2025-03-13", workingDays: 10, capacityHours: 70 },
+                { name: "Sprint 30", start: "2025-03-16", end: "2025-03-27", workingDays: 10, capacityHours: 70 },
+                { name: "Sprint 31", start: "2025-03-30", end: "2025-04-10", workingDays: 9,  capacityHours: 63 },
+                { name: "Sprint 32", start: "2025-04-13", end: "2025-04-24", workingDays: 10, capacityHours: 70 },
+                { name: "Sprint 33", start: "2025-04-27", end: "2025-05-08", workingDays: 8,  capacityHours: 56 }
+            );
+
+            let baseSprintNum = 34;
+            let currentStartDate = new Date("2025-05-12T12:00:00");
+            
+            while(baseSprintNum <= 70) {
+                if(baseSprintNum !== 60 && baseSprintNum !== 61) {
+                    let end = new Date(currentStartDate);
+                    end.setDate(end.getDate() + 11);
+                    
+                    SPRINTS_CALENDAR.push({
+                        name: `Sprint ${baseSprintNum}`,
+                        start: currentStartDate.toISOString().split('T')[0],
+                        end: end.toISOString().split('T')[0],
+                        workingDays: 10,
+                        capacityHours: 70
+                    });
+                }
+                
+                if(baseSprintNum === 59) {
+                    SPRINTS_CALENDAR.push(
+                        { name: "Sprint 60", start: "2026-05-11", end: "2026-05-24", workingDays: 10, capacityHours: 70 },
+                        { name: "Sprint 61", start: "2026-05-25", end: "2026-06-05", workingDays: 10, capacityHours: 70 }
+                    );
+                    baseSprintNum = 61;
+                    currentStartDate = new Date("2026-06-08T12:00:00");
+                } else {
+                    baseSprintNum++;
+                    currentStartDate.setDate(currentStartDate.getDate() + 14);
+                }
+            }
+        }
+        generateCompanySprintsTimeline();
+
+        function matchSprintByDate(dateString) {
+            if(!dateString) return { name: "Sin Fecha", workingDays: 0, capacityHours: 0 };
+            let cleanStr = dateString.replace(/\//g, '-').trim();
+            const dateParts = cleanStr.split('-');
+            
+            if(dateParts[0].length === 2 && dateParts[2].length === 4) {
+                cleanStr = `${dateParts[2]}-${dateParts[1]}-${dateParts[0]}`;
+            }
+            
+            const parts = cleanStr.split('-');
+            const targetDate = Date.UTC(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]), 12, 0, 0);
+
+            for (let sprint of SPRINTS_CALENDAR) {
+                const sParts = sprint.start.split('-');
+                const eParts = sprint.end.split('-');
+                const startTime = Date.UTC(parseInt(sParts[0]), parseInt(sParts[1]) - 1, parseInt(sParts[2]), 0, 0, 0);
+                const endTime = Date.UTC(parseInt(eParts[0]), parseInt(eParts[1]) - 1, parseInt(eParts[2]), 23, 59, 59);
+
+                if (targetDate >= startTime && targetDate <= endTime) {
+                    return sprint;
+                }
+            }
+            return { name: "Fuera de Rango", workingDays: 0, capacityHours: 0 };
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            buildSprintFilterDropdown();
+            updateAvailableDatesDropdown();
+            renderTable();
+        });
+
+        function loadData() {
+            const saved = localStorage.getItem('scrum_history');
+            if (saved) {
+                historyData = JSON.parse(saved);
+            }
+        }
+
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem('scrum_history', JSON.stringify(historyData));
+            } catch (error) {
+                alert("Límite de memoria local excedido.");
+            }
+        }
+
+        function buildSprintFilterDropdown() {
+            const dropdown = document.getElementById('sprint-view-filter');
+            dropdown.innerHTML = "";
+            SPRINTS_CALENDAR.forEach(sprint => {
+                const isSelected = sprint.name === currentSelectedSprint ? "selected" : "";
+                dropdown.innerHTML += `<option value="${sprint.name}" ${isSelected}>${sprint.name}</option>`;
+            });
+        }
+
+        function handleSprintFilterChange(value) {
+            currentSelectedSprint = value;
+            currentStartDate = "";
+            currentEndDate = "";
+            inlineEditingIndex = null; 
+            updateAvailableDatesDropdown();
+            currentPage = 1;
+            renderTable();
+        }
+
+        
+        /* ===================================================== */
+        /* MANEJO DEL FILTRO POR RANGO DE FECHAS */
+        /* ===================================================== */
+
+        function handleDateRangeFilter() {
+
+            /* Obtener fecha inicial */
+            currentStartDate = document.getElementById('start-date-filter').value;
+
+            /* Obtener fecha final */
+            currentEndDate = document.getElementById('end-date-filter').value;
+
+            /* Reiniciar edición inline */
+            inlineEditingIndex = null;
+
+            /* Volver a página 1 */
+            currentPage = 1;
+
+            /* Renderizar tabla */
+            renderTable();
+        }
+
+
+
+ 
+        function handleSearchFilterChange() {
+            currentSearchKeyword = document.getElementById('search-project-filter').value.toLowerCase().trim();
+            inlineEditingIndex = null;
+            currentPage = 1; 
+            renderTable();
+        }
+
+
+
+        function renderTable() {
+            const tbody = document.getElementById('history-table-body');
+            tbody.innerHTML = '';
+            document.getElementById('check-all').checked = false;
+            updateDeleteButtonVisibility();
+
+            let filteredItems = historyData.filter(item => {
+                const matchSprint = item.sprintName === currentSelectedSprint;
+               
+            /* ===================================================== */
+            /* VALIDACION DEL RANGO DE FECHAS */
+            /* ===================================================== */
+
+            let matchDate = true;
+
+            /* Validar fecha inicial */
+            if (currentStartDate) {
+
+                matchDate = item.date >= currentStartDate;
+            }
+
+            /* Validar fecha final */
+            if (matchDate && currentEndDate) {
+
+                matchDate = item.date <= currentEndDate;
+            }
+
+
+                const matchSearch = (currentSearchKeyword === "" || 
+                                     String(item.detectedProject).toLowerCase().includes(currentSearchKeyword) ||
+                                     String(item.excelProject || "").toLowerCase().includes(currentSearchKeyword));
+                return matchSprint && matchDate && matchSearch;
+            });
+
+            if(filteredItems.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-gray-500">No hay registros que coincidan con los filtros seleccionados.</td></tr>`;
+                document.getElementById('table-info').innerText = `Mostrando 0 registros`;
+                document.getElementById('current-page-label').innerText = "1";
+                document.getElementById('total-pages-label').innerText = "1";
+                document.getElementById('btn-prev-page').disabled = true;
+                document.getElementById('btn-next-page').disabled = true;
+                return;
+            }
+
+            const totalRecords = filteredItems.length;
+            const totalPages = Math.ceil(totalRecords / pageSize);
+            
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, totalRecords);
+
+            const paginatedItems = filteredItems.slice(startIndex, startIndex + pageSize);
+
+            paginatedItems.forEach((row, currentSliceIndex) => {
+
+            const absoluteIndex = startIndex + currentSliceIndex;
+                const displayHours = row.hours.toString().replace('.', ',');
+                const uppercaseProject = String(row.detectedProject).toUpperCase().trim();
+                
+                // Formatear valor de la columna original "Project Name" del Excel
+                const excelProjectValue = row.excelProject ? String(row.excelProject).toUpperCase().trim() : "SIN NOMBRE";
+
+                let projectCellContent = "";
+                let actionButtonsContent = "";
+
+                if (inlineEditingIndex === absoluteIndex) {
+                    projectCellContent = `
+                        <div class="flex items-center space-x-1.5 w-full">
+                            <input type="text" id="inline-edit-input" value="${uppercaseProject}" onkeydown="if(event.key === 'Enter') saveInlineEdit(${absoluteIndex})" class="w-full bg-gray-950 border border-indigo-500 rounded px-2 py-1 text-xs text-white uppercase focus:outline-none font-bold">
+                            <button onclick="saveInlineEdit(${absoluteIndex})" class="text-emerald-400 hover:text-emerald-300 p-1 transition" title="Guardar"><i class="fas fa-check"></i></button>
+                            <button onclick="cancelInlineEdit()" class="text-red-400 hover:text-red-300 p-1 transition" title="Cancelar"><i class="fas fa-times"></i></button>
+                        </div>
+                    `;
+                    actionButtonsContent = `
+                        <span class="text-gray-600 italic text-[11px]">Editando...</span>
+                    `;
+                } else {
+                    projectCellContent = `
+                        <span class="bg-slate-800 text-slate-100 border border-slate-700 px-2 py-0.5 rounded text-[11px] font-extrabold tracking-wide uppercase">${uppercaseProject}</span>
+                    `;
+                    actionButtonsContent = `
+                        <button onclick="enableInlineEdit(${absoluteIndex})" class="text-gray-400 hover:text-indigo-400 p-1 transition" title="Editar inline"><i class="fas fa-edit"></i></button>
+                        <button onclick="deleteSingleRow(${absoluteIndex})" class="text-gray-400 hover:text-red-500 p-1 transition" title="Eliminar"><i class="fas fa-trash-alt"></i></button>
+                    `;
+                }
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-800/30 transition row-item ${inlineEditingIndex === absoluteIndex ? 'bg-indigo-950/20' : ''}">
+                        <td class="p-4 text-center">
+                            <input type="checkbox" value="${absoluteIndex}" onclick="onRowCheckboxClick()" class="row-checkbox w-4 h-4 rounded accent-indigo-600 bg-gray-800 border-gray-700 cursor-pointer">
+                        </td>
+                        <td class="p-4 text-center space-x-1 whitespace-nowrap">
+                            ${actionButtonsContent}
+                        </td>
+                        <td class="p-4 whitespace-nowrap">
+                            <span class="bg-indigo-950 text-indigo-300 border border-indigo-900/40 px-2 py-0.5 rounded text-[11px] font-bold"><i class="fas fa-running text-indigo-400 mr-1"></i>${row.sprintName}</span>
+                        </td>
+                        <td class="p-4 text-gray-400 whitespace-nowrap">${row.date}</td>
+                        <td class="p-4 font-medium text-white whitespace-nowrap">${row.user}</td>
+                        
+                        <td class="p-4 text-gray-300 font-medium max-w-[180px] truncate" title="${excelProjectValue}">
+                            <span class="text-emerald-400 border border-emerald-950/60 px-2 py-0.5 rounded text-[11px] bg-emerald-950/20 tracking-wide font-semibold">${excelProjectValue}</span>
+                        </td>
+
+                        <td class="p-4 font-medium w-64 min-w-[200px]">
+                            ${projectCellContent}
+                        </td>
+                        <td class="p-4 text-gray-300 max-w-xs truncate font-mono" title="${row.ticket || ''}">${row.ticket || '<span class="text-gray-600 italic">Vacío (Administración)</span>'}</td>
+                        <td class="p-4 text-right text-indigo-400 font-bold">${displayHours}h</td>
+                    </tr>
+                `;
+            });
+
+            if (inlineEditingIndex !== null) {
+                const input = document.getElementById('inline-edit-input');
+                if (input) { input.focus(); input.select(); }
+            }
+
+            document.getElementById('table-info').innerText = `Mostrando del ${startIndex + 1} al ${endIndex} de ${totalRecords} registros`;
+            document.getElementById('current-page-label').innerText = currentPage;
+            document.getElementById('total-pages-label').innerText = totalPages;
+
+            document.getElementById('btn-prev-page').disabled = (currentPage === 1);
+            document.getElementById('btn-next-page').disabled = (currentPage === totalPages);
+        }
+
+        function enableInlineEdit(index) {
+            inlineEditingIndex = index;
+            renderTable();
+        }
+
+        function cancelInlineEdit() {
+            inlineEditingIndex = null;
+            renderTable();
+        }
+
+        function saveInlineEdit(index) {
+            const inputVal = document.getElementById('inline-edit-input').value.trim().toUpperCase();
+            if (inputVal === "") {
+                alert("El nombre del proyecto no puede quedar vacío.");
+                return;
+            }
+            if (historyData[index]) {
+                historyData[index].detectedProject = inputVal; 
+                saveToLocalStorage();
+                inlineEditingIndex = null; 
+                renderTable();
+            }
+        }
+
+        function goToPage(page) {
+            currentPage = page;
+            inlineEditingIndex = null;
+            renderTable();
+        }
+
+        function changePageSize(size) {
+            pageSize = parseInt(size);
+            currentPage = 1;
+            inlineEditingIndex = null;
+            renderTable();
+        }
+
+        function toggleSelectAll(masterCheckbox) {
+            document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = masterCheckbox.checked);
+            updateDeleteButtonVisibility();
+        }
+        function onRowCheckboxClick() {
+            const totalBoxes = document.querySelectorAll('.row-checkbox').length;
+            const checkedBoxes = document.querySelectorAll('.row-checkbox:checked').length;
+            document.getElementById('check-all').checked = (totalBoxes === checkedBoxes && totalBoxes > 0);
+            updateDeleteButtonVisibility();
+        }
+        function updateDeleteButtonVisibility() {
+            const count = document.querySelectorAll('.row-checkbox:checked').length;
+            document.getElementById('btn-delete-selected').classList.toggle('hidden', count === 0);
+            document.getElementById('selected-count').innerText = count;
+        }
+
+        function updateAvailableDatesDropdown() {
+        // Función temporal vacía
+        }
+
+        function processExcel(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            document.getElementById('upload-icon').className = "fas fa-spinner fa-spin text-3xl text-emerald-400 mb-2 block";
+            document.getElementById('upload-text').innerText = "Cargando registros...";
+
+            const reader = new FileReader();
+
+
+                reader.onload = async function(e) {
+
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                let parsedRecords = [];
+                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+                
+                const batchSize = 500;
+
+                for (let i = 0; i < jsonData.length; i += batchSize) {
+
+                const batch = jsonData.slice(i, i + batchSize);
+
+                for (const row of batch) {
+
+                    let dateValue = row["Date"] || row["Fecha"] || "";
+                    let userValue = row["User"] || row["Usuario"] || "Desconocido";
+                    let ticketValue = row["Ticket"] || "";
+                    let hoursValue = parseFloat(row["Hours"] || row["Horas"]) || 0;
+
+                    let excelProjectValue =
+                        row["Project Name"] ||
+                        row["Project"] ||
+                        row["Proyecto"] ||
+                        "";
+
+                    if (hoursValue <= 0) continue;
+
+                    if (dateValue instanceof Date) {
+
+                        const y = dateValue.getFullYear();
+                        const m = String(dateValue.getMonth() + 1).padStart(2, '0');
+                        const d = String(dateValue.getDate()).padStart(2, '0');
+
+                        dateValue = `${y}-${m}-${d}`;
+                    }
+
+                    let detectedProjectName = "";
+
+                    let cleanTicket = String(ticketValue).trim();
+
+                    if (
+                        !cleanTicket ||
+                        cleanTicket === "undefined" ||
+                        cleanTicket === "null"
+                    ) {
+
+                        detectedProjectName = "ADMINISTRACIÓN";
+
+                        cleanTicket = "";
+
+                    } else if (cleanTicket.includes('|')) {
+
+                        detectedProjectName =
+                            cleanTicket
+                                .split('|')[1]
+                                .split(',')[0]
+                                .trim()
+                                .toUpperCase();
+
+                    } else {
+
+                        const words = cleanTicket
+                            .replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s]/g, '')
+                            .trim()
+                            .split(/\s+/);
+
+                        detectedProjectName =
+                            (words[words.length - 1] || "GENERAL")
+                            .toUpperCase();
+                    }
+
+                    const sprintMeta =
+                        matchSprintByDate(String(dateValue));
+
+                    parsedRecords.push({
+
+                        date: String(dateValue),
+
+                        user: String(userValue),
+
+                        ticket: cleanTicket,
+
+                        hours: hoursValue,
+
+                        excelProject: String(excelProjectValue),
+
+                        detectedProject: detectedProjectName,
+
+                        sprintName: sprintMeta.name,
+
+                        sprintWorkingDays: sprintMeta.workingDays,
+
+                        sprintCapacityHours: sprintMeta.capacityHours
+                    });
+                }
+
+                document.getElementById('upload-text').innerText =
+                    `Procesando ${Math.min(i + batchSize, jsonData.length)} de ${jsonData.length}`;
+
+                await new Promise(resolve => setTimeout(resolve, 10));
+            }
+
+            if(historyData.length > 0){
+
+                const append = confirm(
+                    "Ya existen registros. ¿Desea agregarlos a los actuales?\n\nAceptar = Agregar\nCancelar = Reemplazar"
+                );
+
+                if(!append){
+                    historyData = [];
+                }
+            }
+
+                const mergedData = [
+                    ...historyData,
+                    ...parsedRecords
+                ];
+
+                historyData = mergedData.filter(
+                    (item, index, self) =>
+                        index === self.findIndex(r =>
+                            r.date === item.date &&
+                            r.user === item.user &&
+                            r.ticket === item.ticket &&
+                            r.hours === item.hours
+                        )
+                );
+
+                currentPage = 1;
+                inlineEditingIndex = null;
+
+                saveToLocalStorage();
+                updateAvailableDatesDropdown();
+                renderTable();  
+
+                document.getElementById('import-log').classList.remove('hidden');
+                document.getElementById('import-log').innerHTML = `
+                    <p class="text-emerald-400 font-bold mb-1"><i class="fas fa-check-circle mr-1"></i> ¡Importación Completada!</p>
+                    <p>Se cargaron <strong>${historyData.length}</strong> registros en total.</p>
+                `;
+
+                document.getElementById('upload-icon').className = "fas fa-file-excel text-3xl text-emerald-500 mb-2 block";
+                document.getElementById('upload-text').innerText = `¡${file.name} sincronizado correctamente!`;
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+
+
+        
+
+        function deleteSingleRow(index) {
+            if (confirm("¿Eliminar este registro?")) { historyData.splice(index, 1); saveToLocalStorage(); inlineEditingIndex = null; updateAvailableDatesDropdown(); renderTable(); }
+        }
+        function deleteSelectedRows() {
+            const checked = document.querySelectorAll('.row-checkbox:checked');
+            if (confirm(`¿Eliminar los ${checked.length} registros seleccionados?`)) {
+                let ids = Array.from(checked).map(cb => parseInt(cb.value)).sort((a, b) => b - a);
+                ids.forEach(id => historyData.splice(id, 1));
+                saveToLocalStorage(); inlineEditingIndex = null; updateAvailableDatesDropdown(); renderTable();
+            }
+        }
+        function clearAllData() {
+            if(confirm("¿Vaciar base de datos completa?")) { historyData = []; localStorage.removeItem('scrum_history'); currentPage = 1; inlineEditingIndex = null; updateAvailableDatesDropdown(); renderTable(); }
+        }
+    </script>
+</body>
+</html>

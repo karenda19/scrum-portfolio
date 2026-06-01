@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scrum Portfolio - Auditoría de Tiempos</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-950 text-gray-100 font-sans antialiased">
+
+    <nav class="bg-gray-900 border-b border-gray-800 sticky top-0 z-50 p-4 shadow-xl">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 p-2 rounded-lg text-white">
+                    <i class="fas fa-search text-sm"></i>
+                </div>
+                <div>
+                    <h1 id="header-title" class="text-base font-bold tracking-wide">Auditoría Detallada</h1>
+                    <p id="header-subtitle" class="text-xs text-gray-400">Desglose de actividades e incurridos</p>
+                </div>
+            </div>
+            
+            <div>
+                <a href="index.html" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white border border-gray-700 transition">
+                    <i class="fas fa-arrow-left mr-1.5"></i>Volver al Index
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-6 max-w-7xl space-y-6">
+        
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+                <span class="text-xs text-indigo-400 font-extrabold tracking-widest uppercase">Proyecto Consultado</span>
+                <h2 id="project-label" class="text-2xl font-black tracking-tight text-white mt-0.5">---</h2>
+                <p id="sprint-label" class="text-xs text-gray-400 mt-1"><i class="fas fa-running text-indigo-500 mr-1"></i> Rango evaluado: ---</p>
+            </div>
+            <div class="bg-gray-950 border border-gray-800 px-6 py-4 rounded-xl text-center w-full sm:w-auto">
+                <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Total Incurrido</span>
+                <span id="hours-label" class="text-3xl font-black text-emerald-400 mt-1 block">0h</span>
+            </div>
+        </div>
+
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden shadow-xl">
+            <div class="p-4 bg-gray-900/50 border-b border-gray-800 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-gray-400">
+                <div class="flex items-center space-x-2">
+                    <span>Mostrar</span>
+                    <select id="page-size-select" onchange="changePageSize(this.value)" class="bg-gray-950 border border-gray-800 text-white rounded px-2 py-1 cursor-pointer">
+                        <option value="10">10</option>
+                        <option value="25" selected>25</option>
+                        <option value="50">50</option>
+                    </select>
+                    <span>registros</span>
+                </div>
+                <div id="table-info" class="font-medium text-gray-400">Mostrando registros</div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-gray-300">
+                    <thead class="bg-gray-950 text-xs uppercase tracking-wider text-gray-400 border-b border-gray-800">
+                        <tr>
+                            <th class="p-4 w-28">Fecha</th>
+                            <th class="p-4 w-48">Desarrollador</th>
+                            <th class="p-4">Ticket / Descripción Original</th>
+                            <th class="p-4 text-right w-24">Horas</th>
+                        </tr>
+                    </thead>
+                    <tbody id="detail-table-body" class="divide-y divide-gray-800/60 text-xs">
+                        </tbody>
+                </table>
+            </div>
+
+            <div class="p-4 bg-gray-950 border-t border-gray-800 flex justify-between items-center gap-4">
+                <button id="btn-prev-page" onclick="goToPage(currentPage - 1)" class="px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-800 hover:border-gray-700 text-xs font-semibold text-gray-300 hover:text-white transition disabled:opacity-40 disabled:cursor-not-allowed">
+                    <i class="fas fa-chevron-left mr-1"></i>Anterior
+                </button>
+                <div class="text-xs text-gray-400">
+                    Página <span id="current-page-label" class="text-white font-bold">1</span> de <span id="total-pages-label" class="text-white font-bold">1</span>
+                </div>
+                <button id="btn-next-page" onclick="goToPage(currentPage + 1)" class="px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-800 hover:border-gray-700 text-xs font-semibold text-gray-300 hover:text-white transition disabled:opacity-40 disabled:cursor-not-allowed">
+                    Siguiente<i class="fas fa-chevron-right ml-1"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let filteredDetailItems = [];
+        let currentPage = 1;
+        let pageSize = 25;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadProjectDetailData();
+        });
+
+        function loadProjectDetailData() {
+            const project = localStorage.getItem('selected_detail_project');
+            const sprint = localStorage.getItem('selected_detail_sprint');
+            
+            if(!project || !sprint) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            // Actualizar etiquetas visuales
+            document.getElementById('project-label').innerText = project.toUpperCase();
+            document.getElementById('sprint-label').innerHTML = `<i class="fas fa-running text-indigo-500 mr-1"></i> Historial auditado en el <strong>${sprint}</strong>`;
+            document.getElementById('header-subtitle').innerText = `Proyecto: ${project} / Ciclo: ${sprint}`;
+
+            let history = JSON.parse(localStorage.getItem('scrum_history')) || [];
+
+            // Filtrar las 5,000 filas para dejar solo lo de este proyecto y sprint
+            filteredDetailItems = history.filter(item => 
+                String(item.detectedProject).toUpperCase().trim() === project.toUpperCase().trim() && 
+                item.sprintName === sprint
+            );
+
+            // Calcular horas acumuladas de la tarjeta
+            let totalSum = filteredDetailItems.reduce((acc, curr) => acc + (parseFloat(curr.hours) || 0), 0);
+            document.getElementById('hours-label').innerText = (Math.round(totalSum * 100) / 100).toString().replace('.', ',') + "h";
+
+            renderDetailTable();
+        }
+
+        function renderDetailTable() {
+            const tbody = document.getElementById('detail-table-body');
+            tbody.innerHTML = '';
+
+            if(filteredDetailItems.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="p-6 text-center text-gray-500">No hay registros detallados disponibles.</td></tr>`;
+                return;
+            }
+
+            const totalRecords = filteredDetailItems.length;
+            const totalPages = Math.ceil(totalRecords / pageSize);
+
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, totalRecords);
+
+            const pageItems = filteredDetailItems.slice(startIndex, endIndex);
+
+            pageItems.forEach(row => {
+                const displayHours = row.hours.toString().replace('.', ',');
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-800/20 transition">
+                        <td class="p-4 text-gray-400 whitespace-nowrap">${row.date}</td>
+                        <td class="p-4 font-semibold text-white whitespace-nowrap"><i class="fas fa-user-circle text-gray-600 mr-1.5"></i>${row.user}</td>
+                        <td class="p-4 text-gray-300 break-words font-mono select-all">${row.ticket || '<span class="text-gray-600 italic">Actividad de Administración</span>'}</td>
+                        <td class="p-4 text-right text-indigo-400 font-bold whitespace-nowrap">${displayHours}h</td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('table-info').innerText = `Mostrando del ${startIndex + 1} al ${endIndex} de ${totalRecords} actividades`;
+            document.getElementById('current-page-label').innerText = currentPage;
+            document.getElementById('total-pages-label').innerText = totalPages;
+
+            document.getElementById('btn-prev-page').disabled = (currentPage === 1);
+            document.getElementById('btn-next-page').disabled = (currentPage === totalPages);
+        }
+
+        function goToPage(page) {
+            currentPage = page;
+            renderDetailTable();
+        }
+
+        function changePageSize(size) {
+            pageSize = parseInt(size);
+            currentPage = 1;
+            renderDetailTable();
+        }
+    </script>
+</body>
+</html>

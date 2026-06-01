@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scrum Portfolio - Vista Principal</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Estilos globales para forzar menús de selección oscuros en navegadores basados en Chromium */
+        select option {
+            background-color: #030712 !important; /* bg-gray-950 */
+            color: #f3f4f6 !important; /* text-gray-100 */
+        }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 font-sans antialiased">
+
+    <nav class="bg-gray-900 border-b border-gray-800 sticky top-0 z-50 p-4 shadow-xl">
+        <div class="container mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 p-2 rounded-lg text-white shadow-lg shadow-indigo-500/30">
+                    <i class="fas fa-layer-group text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-wide">Panel de Scrum Master</h1>
+                    <p class="text-xs text-gray-400">Control de Portafolio y Tiempos Consolidados</p>
+                </div>
+            </div>
+
+            <div id="current-active-sprint-banner" class="bg-gray-950 border border-gray-800 px-4 py-1.5 rounded-xl flex items-center space-x-3 shadow-inner">
+                <div class="relative flex h-2 w-2">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </div>
+                <div class="text-[11px]">
+                    <p class="text-[9px] text-gray-500 font-bold uppercase tracking-wider leading-none">Sprint Activo Ahora</p>
+                    <p id="active-sprint-name" class="font-black text-white mt-0.5">Calculando ciclo...</p>
+                </div>
+                <div class="text-[10px] bg-gray-900 px-2 py-0.5 rounded border border-gray-800 font-mono text-gray-400 hidden sm:block" id="active-sprint-dates">
+                    -- / --
+                </div>
+                <div class="text-[10px] text-emerald-400 font-bold hidden md:block pl-1 border-l border-gray-800" id="active-sprint-countdown">
+                    --
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-2">
+                
+                <a href="metricas.html" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 transition">
+                    <i class="fas fa-chart-pie mr-1.5"></i>Métricas
+                </a>
+                <a href="gestion.html" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 transition">
+                    <i class="fas fa-sliders-h mr-1.5"></i>Gestión / Excel
+                </a>
+                <a href="sprints.html" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-amber-600/20 hover:bg-amber-600/30 text-amber-400 border border-amber-500/30 transition">
+                    <i class="fas fa-calendar-alt mr-1.5"></i>Config Sprints
+                </a>
+                <a href="configuracion.html"
+                     class="px-3 py-1.5 text-xs font-bold rounded-lg bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-400 border border-cyan-500/30 transition">
+                    <i class="fas fa-plug mr-1.5"></i>Integraciones
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-6 max-w-7xl space-y-6">
+        
+        <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-gray-900 p-5 rounded-2xl border border-gray-800 shadow-lg">
+            <div>
+                <h2 class="text-xl font-extrabold tracking-tight">Proyectos Activos</h2>
+                <p class="text-xs text-gray-400 mt-0.5">Tarjetas organizadas automáticamente de mayor a menor consumo de tiempo.</p>
+            </div>
+            
+            <div class="flex flex-col sm:flex-row flex-wrap gap-3 w-full lg:w-auto">
+                <div class="flex items-center space-x-2 bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 w-full sm:w-48 relative">
+                    <i class="fas fa-filter text-indigo-400 text-xs z-10"></i>
+                    <span class="text-xs text-gray-400 font-medium select-none z-10">Sprint:</span>
+                    <select id="sprint-main-filter" onchange="handleSprintFilterChange(this.value)" class="bg-gray-950 text-white text-xs font-bold focus:outline-none cursor-pointer w-full p-1 pr-6 rounded-lg appearance-none relative z-10 border-0 focus:ring-1 focus:ring-indigo-500">
+                        </select>
+                    <i class="fas fa-chevron-down text-[10px] text-gray-500 absolute right-3 pointer-events-none z-20"></i>
+                </div>
+
+                <div class="flex items-center space-x-2 bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 w-full sm:w-48 relative">
+                    <i class="fas fa-calendar-day text-emerald-400 text-xs z-10"></i>
+                    <span class="text-xs text-gray-400 font-medium select-none z-10">Fecha:</span>
+                    <select id="date-main-filter" onchange="handleDateFilterChange(this.value)" class="bg-gray-950 text-white text-xs font-bold focus:outline-none cursor-pointer w-full p-1 pr-6 rounded-lg appearance-none relative z-10 border-0 focus:ring-1 focus:ring-emerald-500">
+                        <option value="todas">Todas las fechas</option>
+                    </select>
+                    <i class="fas fa-chevron-down text-[10px] text-gray-500 absolute right-3 pointer-events-none z-20"></i>
+                </div>
+
+                <div class="relative w-full sm:w-56">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-500">
+                        <i class="fas fa-search text-xs"></i>
+                    </span>
+                    <input type="text" id="search-project" oninput="renderDashboard()" placeholder="Buscar proyecto..." class="w-full bg-gray-950 border border-gray-800 rounded-xl pl-9 pr-4 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 transition">
+                </div>
+            </div>
+        </div>
+
+        <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            </div>
+    </div>
+
+    <script>
+        let currentSelectedSprint = "Sprint 60"; 
+        let currentSelectedDate = "todas";
+        let SPRINTS_CALENDAR = [];
+
+        const COLOMBIA_HOLIDAYS = [
+            "2025-01-01", "2025-01-06", "2025-03-24", "2025-04-17", "2025-04-18", "2025-05-01", "2025-06-02", "2025-06-23", "2025-06-30", "2025-07-20", "2025-08-07", "2025-08-18", "2025-10-13", "2025-11-03", "2025-11-17", "2025-12-08", "2025-12-25",
+            "2026-01-01", "2026-01-12", "2026-03-23", "2026-04-02", "2026-04-03", "2026-05-01", "2026-05-18", "2026-06-08", "2026-06-15", "2026-07-20", "2026-08-07", "2026-08-17", "2026-10-12", "2026-11-02", "2026-11-16", "2026-12-08", "2026-12-25"
+        ];
+
+        function loadSprintsFromCatalog() {
+            let saved = localStorage.getItem('scrum_sprints');
+            if (saved) {
+                SPRINTS_CALENDAR = JSON.parse(saved);
+            } else {
+                SPRINTS_CALENDAR = [
+                    { name: "Sprint 25", start: "2025-01-07", end: "2025-01-18" },
+                    { name: "Sprint 26", start: "2025-01-19", end: "2025-01-30" },
+                    { name: "Sprint 27", start: "2025-02-02", end: "2025-02-13" },
+                    { name: "Sprint 28", start: "2025-02-16", end: "2025-02-27" },
+                    { name: "Sprint 29", start: "2025-03-02", end: "2025-03-13" },
+                    { name: "Sprint 30", start: "2025-03-16", end: "2025-03-27" },
+                    { name: "Sprint 31", start: "2025-03-30", end: "2025-04-10" },
+                    { name: "Sprint 32", start: "2025-04-13", end: "2025-04-24" },
+                    { name: "Sprint 33", start: "2025-04-27", end: "2025-05-08" },
+                    { name: "Sprint 60", start: "2026-05-11", end: "2026-05-24" },
+                    { name: "Sprint 61", start: "2026-05-25", end: "2026-06-05" }
+                ];
+                let baseSprintNum = 34;
+                let currentStartDate = new Date("2025-05-12T12:00:00");
+                while(baseSprintNum <= 70) {
+                    if(baseSprintNum !== 60 && baseSprintNum !== 61) {
+                        let end = new Date(currentStartDate);
+                        end.setDate(end.getDate() + 11);
+                        SPRINTS_CALENDAR.push({ name: `Sprint ${baseSprintNum}`, start: currentStartDate.toISOString().split('T')[0], end: end.toISOString().split('T')[0] });
+                    }
+                    if(baseSprintNum === 59) { baseSprintNum = 61; currentStartDate = new Date("2026-06-08T12:00:00"); }
+                    else { baseSprintNum++; currentStartDate.setDate(currentStartDate.getDate() + 14); }
+                }
+                localStorage.setItem('scrum_sprints', JSON.stringify(SPRINTS_CALENDAR));
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSprintsFromCatalog();
+            buildSprintDropdown();
+            updateAvailableDatesDropdown();
+            renderDashboard();
+            detectAndShowActiveSprint();
+        });
+
+        window.addEventListener('storage', (event) => {
+            if (event.key === 'scrum_history' || event.key === 'scrum_sprints') {
+                loadSprintsFromCatalog();
+                updateAvailableDatesDropdown();
+                renderDashboard();
+                detectAndShowActiveSprint();
+            }
+        });
+
+        function buildSprintDropdown() {
+            const dropdown = document.getElementById('sprint-main-filter');
+            dropdown.innerHTML = "";
+            let ordered = [...SPRINTS_CALENDAR].sort((a,b) => new Date(b.start) - new Date(a.start));
+            ordered.forEach(sprint => {
+                const isSelected = sprint.name === currentSelectedSprint ? "selected" : "";
+                dropdown.innerHTML += `<option value="${sprint.name}" ${isSelected}>${sprint.name}</option>`;
+            });
+        }
+
+        function handleSprintFilterChange(value) {
+            currentSelectedSprint = value;
+            currentSelectedDate = "todas"; 
+            updateAvailableDatesDropdown();
+            renderDashboard();
+        }
+
+        function handleDateFilterChange(value) {
+            currentSelectedDate = value;
+            renderDashboard();
+        }
+
+        function updateAvailableDatesDropdown() {
+            const dateDropdown = document.getElementById('date-main-filter');
+            dateDropdown.innerHTML = '<option value="todas">Todas las fechas</option>';
+            let history = JSON.parse(localStorage.getItem('scrum_history')) || [];
+            let uniqueDates = new Set();
+
+            history.forEach(item => {
+                if(item.sprintName === currentSelectedSprint && item.date) uniqueDates.add(item.date);
+            });
+
+            Array.from(uniqueDates).sort().forEach(date => {
+                const isSel = date === currentSelectedDate ? "selected" : "";
+                dateDropdown.innerHTML += `<option value="${date}" ${isSel}>${date}</option>`;
+            });
+        }
+
+        function detectAndShowActiveSprint() {
+            const nameEl = document.getElementById('active-sprint-name');
+            const datesEl = document.getElementById('active-sprint-dates');
+            const countdownEl = document.getElementById('active-sprint-countdown');
+
+            const todayStr = new Date().toISOString().split('T')[0];
+            const todayTime = new Date(todayStr).getTime();
+
+            let activeSprint = null;
+            for (let sprint of SPRINTS_CALENDAR) {
+                const startTime = new Date(sprint.start).getTime();
+                const endTime = new Date(sprint.end).getTime();
+                if (todayTime >= startTime && todayTime <= endTime) {
+                    activeSprint = sprint;
+                    break;
+                }
+            }
+
+            if (!activeSprint && SPRINTS_CALENDAR.length > 0) {
+                let sorted = [...SPRINTS_CALENDAR].sort((a, b) => new Date(b.start) - new Date(a.start));
+                activeSprint = sorted[0];
+            }
+
+            if (activeSprint) {
+                nameEl.innerText = activeSprint.name;
+                datesEl.innerText = `${activeSprint.start} al ${activeSprint.end}`;
+
+                let remainingWorkingDays = 0;
+                let current = new Date(todayStr + "T00:00:00");
+                let end = new Date(activeSprint.end + "T00:00:00");
+
+                while (current <= end) {
+                    let dayOfWeek = current.getDay();
+                    let currentStr = current.toISOString().split('T')[0];
+                    if (dayOfWeek !== 0 && dayOfWeek !== 6 && !COLOMBIA_HOLIDAYS.includes(currentStr)) {
+                        remainingWorkingDays++;
+                    }
+                    current.setDate(current.getDate() + 1);
+                }
+                countdownEl.innerText = `${remainingWorkingDays} días hábiles restantes`;
+            }
+        }
+
+        function openProjectDetail(projectName) {
+            localStorage.setItem('selected_detail_project', projectName.toUpperCase().trim());
+            localStorage.setItem('selected_detail_sprint', currentSelectedSprint);
+            window.location.href = 'detalle.html';
+        }
+
+        function renderDashboard() {
+            const grid = document.getElementById('projects-grid');
+            const searchKeyword = document.getElementById('search-project').value.toLowerCase().trim();
+            grid.innerHTML = '';
+
+            let history = JSON.parse(localStorage.getItem('scrum_history')) || [];
+            if(history.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-500 bg-gray-900 border border-gray-800 rounded-2xl">No hay datos. Ve a <a href="gestion.html" class="text-indigo-400 underline">Gestión</a>.</div>`;
+                return;
+            }
+
+            let filteredHistory = history.filter(item => {
+                return item.sprintName === currentSelectedSprint && (currentSelectedDate === 'todas' || item.date === currentSelectedDate);
+            });
+
+            if(filteredHistory.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-500 bg-gray-900 border border-gray-800 rounded-2xl">No hay registros activos.</div>`;
+                return;
+            }
+
+            let projectSummary = {};
+            filteredHistory.forEach(item => {
+                const uppercaseProjectName = String(item.detectedProject).toUpperCase().trim();
+                if (!projectSummary[uppercaseProjectName]) projectSummary[uppercaseProjectName] = { hours: 0, users: new Set() };
+                projectSummary[uppercaseProjectName].hours += item.hours;
+                if (item.user) projectSummary[uppercaseProjectName].users.add(item.user);
+            });
+
+            // CAMBIO EXCLUSIVO: Transformar a arreglo y ordenar estrictamente de MAYOR a MENOR cantidad de horas
+            const sortedProjects = Object.keys(projectSummary)
+                .filter(name => name.toLowerCase().includes(searchKeyword))
+                .sort((a, b) => projectSummary[b].hours - projectSummary[a].hours);
+
+            if(sortedProjects.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-500 bg-gray-900 border border-gray-800 rounded-2xl">No se encontraron coincidencias.</div>`;
+                return;
+            }
+
+            sortedProjects.forEach(name => {
+                const p = projectSummary[name];
+                const formattedHours = (Math.round(p.hours * 100) / 100).toString().replace('.', ',');
+                const developersList = Array.from(p.users).map(user => 
+                    `<span class="inline-flex items-center bg-gray-950 border border-gray-800 text-gray-300 text-xs px-2.5 py-1 rounded-lg font-medium"><i class="fas fa-user-code text-emerald-400 mr-1.5 text-[10px]"></i>${user}</span>`
+                ).join(' ');
+
+                grid.innerHTML += `
+                    <div onclick="openProjectDetail('${name}')" class="bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between hover:border-indigo-500 hover:shadow-indigo-900/10 cursor-pointer transition duration-300 transform hover:-translate-y-1 group">
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-start">
+                                <h3 class="text-base font-extrabold text-white group-hover:text-indigo-400 tracking-wide truncate max-w-[180px]" title="${name}">${name}</h3>
+                                <span class="bg-indigo-950 text-indigo-400 border border-indigo-900/50 text-[10px] font-bold px-2.5 py-0.5 rounded-full">${currentSelectedSprint}</span>
+                            </div>
+                            <div class="bg-gray-950 p-3 rounded-xl border border-gray-800 text-center group-hover:bg-gray-950/40 transition">
+                                <p class="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Horas Consumidas</p>
+                                <p class="text-2xl font-black text-indigo-400 mt-0.5">${formattedHours}<span class="text-xs font-normal text-gray-500 ml-1">horas</span></p>
+                            </div>
+                            <div class="space-y-1.5 pt-1">
+                                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider"><i class="fas fa-users mr-1 text-emerald-500"></i> Equipo Activo:</p>
+                                <div class="flex flex-wrap gap-1.5 max-h-[120px] overflow-y-auto pr-1">
+                                    ${developersList || '<span class="text-gray-600 italic text-xs">Sin asignar</span>'}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-gray-800/60 flex justify-between items-center text-[10px] text-gray-500">
+                            <span class="text-indigo-400 font-bold group-hover:underline"><i class="fas fa-search-plus mr-1"></i> Ver desglose detallado</span>
+                            <span class="font-mono text-gray-600">v2.2</span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+    </script>
+</body>
+</html>
